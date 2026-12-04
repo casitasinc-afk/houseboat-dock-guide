@@ -35,10 +35,14 @@
    before, including when the API has returned limited. A full ?r= that the API does not know also shows the warning and
    the code field.
 
-   Button 1 opens an inline arrival form instead of turning green immediately.
-   Send validates, stores answers, shows a short summary, and POSTs. Tapping
-   a green button 1 reopens the form to edit and re-send. Airbnb messages are
-   offered as a secondary link and are not opened automatically. */
+   Each item has an empty tick box. Items 2 and 3 toggle when the row is
+   tapped. Item 1: the tick box is ticked by hand (or after a successful
+   Send); tapping the label opens the arrival form. Send still validates,
+   stores answers, shows a short summary, POSTs, and ticks the box. Tapping
+   a completed item 1 label reopens the form to edit and re-send. Airbnb
+   messages are a secondary link and are not opened automatically.
+   The rest of the page under the three boxes stays hidden until all three
+   are ticked (state is already stored in localStorage). */
 var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.app';
 var CHECKLIST_R4_ENABLED = true;
 
@@ -202,8 +206,61 @@ var CHECKLIST_R4_ENABLED = true;
   }
 
   function apply(btn, done) {
+    if (!btn) return;
     btn.setAttribute('aria-pressed', done ? 'true' : 'false');
     btn.classList.toggle('is-done', !!done);
+    var tick = btn.querySelector('.hs-tick') || (btn.closest('.hs-check-item') && btn.closest('.hs-check-item').querySelector('.hs-tick'));
+    if (tick) tick.checked = !!done;
+  }
+
+  function allTicked(root) {
+    if (!root) return false;
+    for (var i = 1; i <= 3; i++) {
+      var tick = root.querySelector('.hs-tick[data-item="' + i + '"]');
+      var btn = root.querySelector('.hs-check[data-item="' + i + '"]');
+      var on = tick ? tick.checked : (btn && btn.getAttribute('aria-pressed') === 'true');
+      if (!on) return false;
+    }
+    return true;
+  }
+
+  function syncUnlock(root, instant) {
+    if (!root) return;
+    var unlocked = allTicked(root);
+    var block = root.closest('.hs-need-block');
+    var hint = block ? block.querySelector('.hs-unlock-hint') : root.parentNode && root.parentNode.querySelector('.hs-unlock-hint');
+    if (hint) hint.hidden = unlocked;
+    if (block) block.classList.toggle('is-unlocked', unlocked);
+    var rests = [];
+    if (block) {
+      block.querySelectorAll('.hs-rest').forEach(function (el) { rests.push(el); });
+      var n = block.nextElementSibling;
+      while (n) {
+        if (n.classList && n.classList.contains('hs-rest')) rests.push(n);
+        n = n.nextElementSibling;
+      }
+    } else {
+      (root.parentNode || document).querySelectorAll('.hs-rest').forEach(function (el) { rests.push(el); });
+    }
+    rests.forEach(function (el) {
+      if (unlocked) {
+        el.removeAttribute('hidden');
+        el.removeAttribute('inert');
+        el.setAttribute('aria-hidden', 'false');
+        if (instant) {
+          el.classList.add('is-open', 'is-instant');
+        } else {
+          void el.offsetWidth;
+          el.classList.add('is-open');
+          el.classList.remove('is-instant');
+        }
+      } else {
+        el.classList.remove('is-open', 'is-instant');
+        el.setAttribute('hidden', '');
+        el.setAttribute('aria-hidden', 'true');
+        el.setAttribute('inert', '');
+      }
+    });
   }
 
   function endpointUrl() {
@@ -521,8 +578,9 @@ var CHECKLIST_R4_ENABLED = true;
 
   function setFormOpen(form, btn, open) {
     form.hidden = !open;
-    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    btn.classList.toggle('is-open', !!open);
+    var opener = (btn && btn.querySelector('.hs-check-open')) || btn;
+    if (opener) opener.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (btn) btn.classList.toggle('is-open', !!open);
   }
 
   function initArrival(root, r, lang, st) {
@@ -649,7 +707,8 @@ var CHECKLIST_R4_ENABLED = true;
       });
     }
 
-    btn.addEventListener('click', function () {
+    var opener = btn.querySelector('.hs-check-open') || btn;
+    opener.addEventListener('click', function () {
       var open = form.hidden;
       setFormOpen(form, btn, open);
       if (open) { fillForm(form, loadArrival(currentR)); if (bookingInput && !currentR) evalCode(false); }
@@ -711,6 +770,7 @@ var CHECKLIST_R4_ENABLED = true;
       setFormOpen(form, btn, false);
       showBookingField(form, currentR);
       notifyDone(id, 1, lang, arrivalText(a));
+      syncUnlock(root);
     });
   }
 
@@ -722,9 +782,31 @@ var CHECKLIST_R4_ENABLED = true;
     if (r && !currentR) adoptGuestId(r);
     var st = loadState(currentR);
     initArrival(root, currentR, lang, st);
+    root.querySelectorAll('.hs-tick').forEach(function (tick) {
+      var item = tick.getAttribute('data-item');
+      if (!item) return;
+      var btn = root.querySelector('.hs-check[data-item="' + item + '"]');
+      apply(btn, !!st[item]);
+      tick.addEventListener('change', function () {
+        var done = !!tick.checked;
+        apply(btn, done);
+        st[item] = done;
+        saveState(currentR, st);
+        var n = parseInt(item, 10);
+        if (isNaN(n)) n = item;
+        // Item 1 is POSTed from the arrival form (with the text payload).
+        // A manual tick only unlocks the page; unchecking still drops a queued post.
+        if (item !== '1' && done) notifyDone(currentR, n, lang);
+        else if (!done && currentR) dropQueued(currentR, n);
+        else if (!done && currentR4) dropQueuedR4(currentR4, n);
+        syncUnlock(root);
+      });
+    });
+    // Items 2/3 without a surviving checkbox still toggle from the row (older HTML).
     root.querySelectorAll('.hs-check').forEach(function (btn) {
       var item = btn.getAttribute('data-item');
       if (item === '1') return;
+      if (btn.querySelector('.hs-tick')) return;
       apply(btn, !!st[item]);
       btn.addEventListener('click', function () {
         var done = btn.getAttribute('aria-pressed') !== 'true';
@@ -736,8 +818,10 @@ var CHECKLIST_R4_ENABLED = true;
         if (done) notifyDone(currentR, n, lang);
         else if (currentR) dropQueued(currentR, n);
         else if (currentR4) dropQueuedR4(currentR4, n);
+        syncUnlock(root);
       });
     });
+    syncUnlock(root, true);
   }
 
   var LANG_ALIASES = {
