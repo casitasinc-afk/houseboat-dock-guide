@@ -184,3 +184,19 @@ main mark.hs-hit{box-shadow:0 0 0 2px #ffd54a}
 @media(max-width:420px){
   .hs-chip{flex-basis:calc(50% - 8px)}
 }
+
+
+/* Guest checklist on the language chooser: sits under the language heading,
+   above the cards, so it is visible on a phone without scrolling far. */
+.chooser h1{margin-top:16px;margin-bottom:8px}
+.chooser .hs-need-lang{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 0 14px;color:#fff;font-size:12pt;font-weight:400;text-shadow:none}
+.chooser .hs-need-lang label{font-weight:700}
+.chooser .hs-need-lang select{font-family:var(--font);font-size:12pt;font-weight:400;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:#1a2834;color:#fff;text-shadow:none;max-width:70vw;min-height:40px}
+.chooser .hs-need-block{margin:0 0 22px;max-width:600px}
+.chooser .hs-need-block > p.c{margin-top:.45em;margin-bottom:.4em}
+.chooser-page .hero.big{min-height:0;padding-top:12px}
+@media(max-width:480px){
+  .chooser-page .hero.big{min-height:0;padding-top:8px}
+  .chooser{padding-top:8px;margin-top:8px}
+  .chooser h1{margin-top:8px;font-size:22pt}
+}

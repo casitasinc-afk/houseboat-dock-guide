@@ -351,7 +351,8 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
   }
 
   function initChecklist(r) {
-    var root = document.querySelector('.hs-checklist');
+    var scope = document.getElementById('hs-checklist-mount') || document;
+    var root = scope.querySelector('.hs-checklist');
     if (!root) return;
     var lang = root.getAttribute('data-lang') || document.documentElement.lang || '';
     var st = loadState(r);
@@ -373,6 +374,100 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     });
   }
 
+  var LANG_ALIASES = {
+    'zh-tw': 'zh-TW', 'zh-hk': 'zh-TW', 'zh-mo': 'zh-TW',
+    'zh-cn': 'zh-CN', 'zh-sg': 'zh-CN', 'zh': 'zh-CN',
+    'nb': 'no', 'nn': 'no', 'nb-no': 'no', 'nn-no': 'no',
+    'in': 'id', 'iw': 'he'
+  };
+
+  function supportedLangs() {
+    var out = [];
+    document.querySelectorAll('template[data-hs-lang]').forEach(function (t) {
+      out.push(t.getAttribute('data-hs-lang'));
+    });
+    return out;
+  }
+
+  function resolveLang(tag, supported) {
+    var l = String(tag || '').toLowerCase().replace(/_/g, '-');
+    if (!l) return '';
+    var hit = LANG_ALIASES[l];
+    if (hit && supported.indexOf(hit) !== -1) return hit;
+    for (var i = 0; i < supported.length; i++) {
+      if (supported[i].toLowerCase() === l) return supported[i];
+    }
+    var pre = l.split('-')[0];
+    hit = LANG_ALIASES[pre];
+    if (hit && supported.indexOf(hit) !== -1) return hit;
+    for (var i = 0; i < supported.length; i++) {
+      if (supported[i].toLowerCase() === pre) return supported[i];
+    }
+    return '';
+  }
+
+  function pickBrowserLang(supported) {
+    var list = [];
+    try {
+      if (navigator.languages && navigator.languages.length) {
+        list = Array.prototype.slice.call(navigator.languages);
+      } else if (navigator.language) {
+        list = [navigator.language];
+      }
+    } catch (e) {}
+    for (var i = 0; i < list.length; i++) {
+      var c = resolveLang(list[i], supported);
+      if (c) return c;
+    }
+    return supported.indexOf('en') !== -1 ? 'en' : (supported[0] || 'en');
+  }
+
+  function mountChecklistLang(lang) {
+    var mount = document.getElementById('hs-checklist-mount');
+    if (!mount) return false;
+    var tpl = document.querySelector('template[data-hs-lang="' + lang + '"]');
+    if (!tpl) {
+      tpl = document.querySelector('template[data-hs-lang="en"]');
+      lang = tpl ? 'en' : lang;
+    }
+    if (!tpl) return false;
+    mount.innerHTML = '';
+    mount.appendChild(tpl.content.cloneNode(true));
+    mount.setAttribute('data-active-lang', lang);
+    try { document.documentElement.lang = lang; } catch (e) {}
+    var sel = document.getElementById('hs-need-lang');
+    if (sel && sel.value !== lang) sel.value = lang;
+    document.querySelectorAll('a.lc[data-lang]').forEach(function (a) {
+      a.classList.toggle('sug', a.getAttribute('data-lang') === lang);
+    });
+    return true;
+  }
+
+  function bindRootLangSwitch(r) {
+    var mount = document.getElementById('hs-checklist-mount');
+    if (!mount) return;
+
+    if (!mount.querySelector('.hs-checklist') || !mount.getAttribute('data-active-lang')) {
+      mountChecklistLang(pickBrowserLang(supportedLangs()));
+    }
+
+    function show(lang) {
+      if (!lang) return;
+      if (mount.getAttribute('data-active-lang') === lang && mount.querySelector('.hs-checklist')) return;
+      if (!mountChecklistLang(lang)) return;
+      keepROnLinks(r);
+      initChecklist(r);
+    }
+
+    var sel = document.getElementById('hs-need-lang');
+    if (sel) {
+      sel.addEventListener('change', function () { show(sel.value); });
+    }
+    document.querySelectorAll('a.lc[data-lang]').forEach(function (a) {
+      a.addEventListener('pointerdown', function () { show(a.getAttribute('data-lang')); });
+    });
+  }
+
   function init() {
     var r = guestId();
     if (r) {
@@ -380,6 +475,7 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     }
     keepROnLinks(r);
     watchLinks(r);
+    bindRootLangSwitch(r);
     flushQueue();
     initChecklist(r);
   }
