@@ -3,15 +3,21 @@
    Stores ?r=<code> in localStorage (hs-guest-r) on every page, including the
    language chooser and the checklist-embed iframe. Also tries document.referrer
    (Google Sites sometimes forwards the parent URL, with ?r=, as the referrer)
-   when the embed URL itself has no ?r=. If no code is known, the arrival form
-   shows an optional "Booking code (HM…)" field; a value is stored as hs-guest-r.
+   when the embed URL itself has no ?r=. If no full r is known, the arrival form
+   shows an optional "last 4 characters of your booking code" field; a complete
+   4-character A-Z0-9 value is stored as hs-guest-r4. "Where is my code?" opens
+   https://www.airbnb.com/trips in a new tab.
 
    CHECKLIST_ENDPOINT: base URL (no path). POSTs JSON to <base>/checklist
    with Content-Type application/json (no Authorization header):
      {"r": "<code>", "item": 1|2|3, "ts": "<ISO-8601>", "lang": "<lang>"}
    Item 1 also sends "text" (≤500 chars), a compact machine-friendly string
    such as "transport=car; plate=1AB2345; eta=16:30".
-   POST only when an item is completed and r is present; otherwise stay local.
+   POST when an item is completed and a guest id is known. A full r sends
+   {r, item, ts, lang, text?}. If only r4 is known (exactly 4 chars A-Z0-9),
+   send {"r4":"XXXX", item, ts, lang, text?} with no r. If both are known,
+   send r only. Invalid r4 responses (400) are dropped, not retried.
+   The r4 field is optional; the form still works locally without it.
    The API accepts Origin https://casitasinc-afk.github.io only (others 403).
    200 = ok. Do not queue or retry 400/403/413 (drop them). For 429, 5xx, or
    a network error, keep the button green, queue the payload, and retry once
@@ -23,10 +29,12 @@
    a green button 1 reopens the form to edit and re-send. Airbnb messages are
    offered as a secondary link and are not opened automatically. */
 var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.app';
+var CHECKLIST_R4_ENABLED = true;
 
 (function () {
   'use strict';
   var GUEST_KEY = 'hs-guest-r';
+  var R4_KEY = 'hs-guest-r4';
   var STATE_PREFIX = 'hs-checklist';
   var ARRIVAL_PREFIX = 'hs-arrival';
   var QUEUE_KEY = 'hs-checklist-queue';
@@ -40,6 +48,7 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
   }
 
   var currentR = '';
+  var currentR4 = '';
 
   function queryR(search) {
     try {
@@ -72,9 +81,40 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     return String(v || '').trim().toUpperCase().replace(/\s+/g, '');
   }
 
+  function normR4(v) {
+    return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  }
+
+  function isValidR4(v) {
+    return /^[A-Z0-9]{4}$/.test(String(v || ''));
+  }
+
+  function adoptR4(code) {
+    code = normR4(code);
+    if (!isValidR4(code)) return currentR4;
+    storeSet(R4_KEY, code);
+    currentR4 = code;
+    return code;
+  }
+
+  function clearR4() {
+    currentR4 = '';
+    try { localStorage.removeItem(R4_KEY); } catch (e) {}
+  }
+
+  function loadStoredR4() {
+    var v = normR4(storeGet(R4_KEY) || '');
+    currentR4 = isValidR4(v) ? v : '';
+    return currentR4;
+  }
+
   function adoptGuestId(r) {
     r = normBooking(r);
     if (!r) return currentR;
+    if (isValidR4(r) && r.length === 4) {
+      adoptR4(r);
+      return currentR;
+    }
     var prev = currentR;
     if (prev === r) return r;
     storeSet(GUEST_KEY, r);
@@ -103,7 +143,14 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     if (!r) r = rFromReferrer();
     if (!r) r = storeGet(GUEST_KEY) || '';
     r = String(r || '').trim();
+    // A leftover 4-character value in hs-guest-r is the last-4 code, not a full r.
+    if (r && isValidR4(normR4(r)) && normR4(r).length === 4 && normBooking(r).length === 4) {
+      adoptR4(r);
+      try { localStorage.removeItem(GUEST_KEY); } catch (e) {}
+      r = '';
+    }
     if (r) adoptGuestId(r);
+    if (!currentR) loadStoredR4();
     return currentR || r;
   }
 
@@ -164,6 +211,21 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     return body;
   }
 
+  function payloadR4(r4, item, lang, text) {
+    var body = {
+      r4: r4,
+      item: item,
+      ts: new Date().toISOString(),
+      lang: lang || ''
+    };
+    if (item === 1 && text) body.text = String(text).slice(0, 500);
+    return body;
+  }
+
+  function isR4Only(p) {
+    return !!(p && p.r4 && !p.r);
+  }
+
   function queueGet() {
     try {
       var q = JSON.parse(storeGet(QUEUE_KEY) || '[]');
@@ -173,7 +235,9 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
   function queueSet(q) { storeSet(QUEUE_KEY, JSON.stringify(q)); }
 
   function itemKey(p) {
-    return String((p && p.r) || '') + ':' + String((p && p.item) || '');
+    if (p && p.r) return 'r:' + p.r + ':' + String(p.item || '');
+    if (p && p.r4) return 'r4:' + p.r4 + ':' + String(p.item || '');
+    return ':' + String((p && p.item) || '');
   }
 
   function dedupeQueue(q) {
@@ -199,6 +263,12 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     }));
   }
 
+  function dropQueuedR4(r4, item) {
+    queueSet(queueGet().filter(function (p) {
+      return !(p && p.r4 === r4 && !p.r && p.item === item);
+    }));
+  }
+
   function postOne(body) {
     var url = endpointUrl();
     if (!url) return Promise.resolve({ status: 0, ok: false });
@@ -213,32 +283,53 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
   }
 
   function notifyDone(r, item, lang, text) {
-    if (!endpointUrl() || !r) return;
-    var body = payload(r, item, lang, text);
-    postOne(body).then(function (res) {
-      if (res.ok || DROP[res.status]) return;
-      enqueue(body);
-    }).catch(function () { enqueue(body); });
+    if (!endpointUrl()) return;
+    if (r) {
+      var body = payload(r, item, lang, text);
+      postOne(body).then(function (res) {
+        if (res.ok || DROP[res.status]) return;
+        enqueue(body);
+      }).catch(function () { enqueue(body); });
+      return;
+    }
+    if (isValidR4(currentR4)) {
+      var body4 = payloadR4(currentR4, item, lang, text);
+      if (!CHECKLIST_R4_ENABLED) {
+        enqueue(body4);
+        return;
+      }
+      postOne(body4).then(function (res) {
+        if (res.ok || DROP[res.status]) return;
+        enqueue(body4);
+      }).catch(function () { enqueue(body4); });
+    }
   }
 
   // One flush per page load: try each unique queued item at most once.
   // Drop 200/400/403/413; on 429, 5xx, or network error stop and leave the rest queued.
   function flushQueue() {
     if (!endpointUrl()) return;
-    var q = dedupeQueue(queueGet());
-    queueSet(q);
-    if (!q.length) return;
+    var all = dedupeQueue(queueGet());
+    var held = [];
+    var q = [];
+    all.forEach(function (p) {
+      if (isR4Only(p) && !isValidR4(p.r4)) return; // drop invalid r4, do not retry
+      if (!CHECKLIST_R4_ENABLED && isR4Only(p)) held.push(p);
+      else q.push(p);
+    });
+    if (!q.length) { queueSet(held); return; }
+    var save = function () { queueSet(held.concat(q)); };
     var next = function () {
-      if (!q.length) { queueSet(q); return; }
+      if (!q.length) { queueSet(held); return; }
       postOne(q[0]).then(function (res) {
         if (res.ok || DROP[res.status]) {
           q.shift();
-          queueSet(q);
+          save();
           next();
         } else {
-          queueSet(q);
+          save();
         }
-      }).catch(function () { queueSet(q); });
+      }).catch(function () { save(); });
     };
     next();
   }
@@ -317,7 +408,10 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
 
   function showBookingField(form, r) {
     var wrap = form.querySelector('.hs-arrival-booking');
-    if (wrap) wrap.hidden = !!r;
+    if (!wrap) return;
+    wrap.hidden = !!r;
+    var input = form.querySelector('[name="r4"], [name="booking"], #hs-booking');
+    if (input && !r) input.value = currentR4 || '';
   }
 
   function fillForm(form, a) {
@@ -372,19 +466,24 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     fillForm(form, saved);
     showBookingField(form, currentR);
 
-    var bookingInput = form.querySelector('[name="booking"]');
+    var bookingInput = form.querySelector('[name="r4"], [name="booking"], #hs-booking');
     if (bookingInput) {
+      var syncR4Field = function (raw) {
+        var next = normR4(raw);
+        bookingInput.value = next;
+        if (isValidR4(next)) adoptR4(next);
+        else clearR4();
+        return next;
+      };
       bookingInput.addEventListener('input', function () {
-        var s = this.selectionStart, e = this.selectionEnd, v = this.value.toUpperCase();
-        this.value = v;
-        try { this.setSelectionRange(s, e); } catch (err) {}
+        syncR4Field(this.value);
       });
-      bookingInput.addEventListener('change', function () {
-        var code = normBooking(this.value);
-        if (code) {
-          adoptGuestId(code);
-          showBookingField(form, currentR);
-        }
+      bookingInput.addEventListener('paste', function (ev) {
+        ev.preventDefault();
+        var clip = '';
+        try { clip = (ev.clipboardData || window.clipboardData).getData('text') || ''; } catch (e) {}
+        var alnum = String(clip).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        syncR4Field(alnum.slice(-4));
       });
     }
 
@@ -426,8 +525,9 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
       }
       if (err) { err.hidden = true; err.textContent = ''; }
       if (bookingInput) {
-        var code = normBooking(bookingInput.value);
-        if (code) adoptGuestId(code);
+        var code = normR4(bookingInput.value);
+        if (isValidR4(code)) adoptR4(code);
+        else clearR4();
       }
       var id = currentR;
       saveArrival(id, a);
@@ -462,6 +562,7 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
         if (isNaN(n)) n = item;
         if (done) notifyDone(currentR, n, lang);
         else if (currentR) dropQueued(currentR, n);
+        else if (currentR4) dropQueuedR4(currentR4, n);
       });
     });
   }
