@@ -784,7 +784,7 @@ var CHECKLIST_R4_ENABLED = true;
   }
 
   function initWelcome() {
-    if (!document.body || !document.body.classList.contains('welcome-page')) return false;
+    if (!document.body || !document.body.classList.contains('welcome-steps-page')) return false;
     var supported = welcomeLangs();
     var lang = pickBrowserLang(supported.length ? supported : ['en']);
     var pack = applyWelcomeStrings(lang);

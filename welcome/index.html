@@ -2,30 +2,124 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Noto+Sans:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Noto+Sans+Arabic:wght@300;400;700&family=Noto+Sans+Hebrew:wght@300;400;700&family=Noto+Sans+Devanagari:wght@300;400;700&family=Noto+Sans+Thai:wght@300;400;700&family=Noto+Sans+SC:wght@300;400;700&family=Noto+Sans+TC:wght@300;400;700&family=Noto+Sans+JP:wght@300;400;700&family=Noto+Sans+KR:wght@300;400;700&display=swap">
 <link rel="stylesheet" href="../assets/style.css"></head>
 <body class="welcome-page">
-<div class="welcome-hero">
-<h1>Welcome to Houseboat Dock</h1>
-<div class="welcome-loading" id="welcome-loading">
-<div class="welcome-scene" aria-hidden="true"><div class="welcome-boat"><svg viewBox="0 0 120 70" width="132" height="77" focusable="false"><path d="M12 44h96l-14 14H26z" fill="#c45c26"/><path d="M18 44h84l-2 6H20z" fill="#a44b1e"/><rect x="42" y="20" width="36" height="24" rx="2" fill="#f4f0e6"/><polygon points="38,20 60,6 82,20" fill="#8b3a2a"/><rect x="48" y="28" width="10" height="10" rx="1" fill="#49aad4"/><rect x="64" y="28" width="8" height="16" fill="#6b3e2e"/></svg></div><div class="welcome-waves"><span class="welcome-wave w1"></span><span class="welcome-wave w2"></span></div></div>
-<p class="welcome-sub" id="welcome-sub" data-i18n="loading_guide">Loading your guide…</p>
+<div class="welcome-stage">
+<div class="welcome-load" id="welcome-loading">
+<div class="welcome-ico" aria-hidden="true"><svg viewBox="0 0 64 48" width="72" height="56" fill="none" stroke="#1a3a4d" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 30h48l-8 10H16z"/><path d="M22 30V17h20v13"/><path d="M20 17l12-8 12 8"/><path d="M28 21h6"/><path d="M6 44c4-3 8 3 12 0s8 3 12 0 8 3 12 0 8 3 12 0"/></svg></div>
+<p class="welcome-loading-text" id="welcome-sub">Loading…</p>
 </div>
-<div class="welcome-play" id="welcome-play" hidden>
-<button type="button" class="welcome-step" id="welcome-step-arrive" aria-pressed="false"><span class="welcome-step-mark" aria-hidden="true">✓</span><span class="welcome-step-label" data-i18n="welcome_step_arrive">I know how I&#x27;m arriving in Prague</span></button>
-<div class="hs-chips" id="welcome-chips"><button type="button" class="hs-chip" data-transport="car" data-i18n="arrival_car" aria-pressed="false">Car</button><button type="button" class="hs-chip" data-transport="plane" data-i18n="arrival_plane" aria-pressed="false">Plane</button><button type="button" class="hs-chip" data-transport="train" data-i18n="arrival_train" aria-pressed="false">Train</button><button type="button" class="hs-chip" data-transport="bus" data-i18n="arrival_bus" aria-pressed="false">Bus</button><button type="button" class="hs-chip" data-transport="other" data-i18n="arrival_other" aria-pressed="false">Other</button></div>
-<div class="welcome-plate" id="welcome-plate" hidden>
-<button type="button" class="welcome-step" id="welcome-step-plate" aria-pressed="false"><span class="welcome-step-mark" aria-hidden="true">✓</span><span class="welcome-step-label" data-i18n="arrival_plate">License plate</span></button>
-<label for="welcome-plate-input"><span data-i18n="arrival_plate">License plate</span> <span class="hs-plate-hint" data-i18n="arrival_plate_hint">(required for camera system + free parking)</span></label>
-<input id="welcome-plate-input" name="plate" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" dir="ltr">
+<a class="welcome-go" id="welcome-go" href="https://casitasinc-afk.github.io/houseboat-dock-guide/en/start-here/" target="_top" rel="noopener" hidden>GO</a>
 </div>
-<button type="button" class="welcome-step" id="welcome-step-save" data-item="2" aria-pressed="false"><span class="welcome-step-mark" aria-hidden="true">✓</span><span class="welcome-step-label" data-i18n="welcome_step_save">I will save the check-in info</span></button>
-<div class="welcome-booking" id="welcome-booking" hidden>
-<label for="welcome-booking-input" data-i18n="arrival_booking">Last 4 characters of your booking code</label>
-<div class="hs-booking-row"><input id="welcome-booking-input" name="r4" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4" minlength="4" pattern="[A-Za-z0-9]{4}" dir="ltr" placeholder="XXXX" aria-describedby="welcome-booking-where"><a class="hs-booking-where" id="welcome-booking-where" href="https://www.airbnb.com/trips" target="_blank" rel="noopener" data-i18n="arrival_booking_where">Where is my code?</a></div>
-</div>
-<a class="welcome-go" id="welcome-go" href="https://casitasinc-afk.github.io/houseboat-dock-guide/" target="_top" rel="noopener" data-i18n="welcome_go">GO</a>
-<a class="welcome-plain" id="welcome-plain" href="https://casitasinc-afk.github.io/houseboat-dock-guide/" target="_blank" rel="noopener" data-i18n="open_guide">Open the guide</a>
-</div>
-</div>
-<div class="welcome-confetti" id="welcome-confetti" aria-hidden="true"></div>
-<script>window.HS_WELCOME_STRINGS={"en": {"loading_guide": "Loading your guide…", "open_guide": "Open the guide", "welcome_step_arrive": "I know how I'm arriving in Prague", "welcome_step_save": "I will save the check-in info", "welcome_go": "GO", "arrival_car": "Car", "arrival_plane": "Plane", "arrival_train": "Train", "arrival_bus": "Bus", "arrival_other": "Other", "arrival_plate": "License plate", "arrival_plate_hint": "(required for camera system + free parking)", "arrival_booking": "Last 4 characters of your booking code", "arrival_booking_where": "Where is my code?", "arrival_need_plate": "Please enter the license plate number."}, "cs": {"loading_guide": "Načítá se váš průvodce…", "open_guide": "Otevřít průvodce", "welcome_step_arrive": "Vím, jak přijedu do Prahy", "welcome_step_save": "Uložím si informace k check-inu", "welcome_go": "JDEME", "arrival_car": "Auto", "arrival_plane": "Letadlo", "arrival_train": "Vlak", "arrival_bus": "Autobus", "arrival_other": "Jiné", "arrival_plate": "SPZ", "arrival_plate_hint": "(nutné pro kamerový systém + parkování zdarma)", "arrival_booking": "Poslední 4 znaky vašeho rezervačního kódu", "arrival_booking_where": "Kde najdu kód?", "arrival_need_plate": "Zadejte SPZ."}, "de": {"loading_guide": "Ihr Leitfaden wird geladen…", "open_guide": "Leitfaden öffnen", "welcome_step_arrive": "Ich weiß, wie ich in Prag ankomme", "welcome_step_save": "Ich speichere die Check-in-Infos", "welcome_go": "LOS", "arrival_car": "Auto", "arrival_plane": "Flugzeug", "arrival_train": "Zug", "arrival_bus": "Bus", "arrival_other": "Sonstiges", "arrival_plate": "Kennzeichen", "arrival_plate_hint": "(erforderlich für das Kamerasystem + kostenloses Parken)", "arrival_booking": "Die letzten 4 Zeichen Ihres Buchungscodes", "arrival_booking_where": "Wo finde ich meinen Code?", "arrival_need_plate": "Bitte geben Sie das Kennzeichen ein."}, "fr": {"loading_guide": "Chargement de votre guide…", "open_guide": "Ouvrir le guide", "welcome_step_arrive": "Je sais comment j’arrive à Prague", "welcome_step_save": "Je vais enregistrer les infos d’arrivée", "welcome_go": "C’EST PARTI", "arrival_car": "Voiture", "arrival_plane": "Avion", "arrival_train": "Train", "arrival_bus": "Bus", "arrival_other": "Autre", "arrival_plate": "Plaque d’immatriculation", "arrival_plate_hint": "(nécessaire pour le système de caméras + parking gratuit)", "arrival_booking": "Les 4 derniers caractères de votre code de réservation", "arrival_booking_where": "Où se trouve mon code ?", "arrival_need_plate": "Veuillez saisir la plaque d’immatriculation."}, "es": {"loading_guide": "Cargando su guía…", "open_guide": "Abrir la guía", "welcome_step_arrive": "Sé cómo llego a Praga", "welcome_step_save": "Guardaré la información del check-in", "welcome_go": "VAMOS", "arrival_car": "Coche", "arrival_plane": "Avión", "arrival_train": "Tren", "arrival_bus": "Autobús", "arrival_other": "Otro", "arrival_plate": "Matrícula", "arrival_plate_hint": "(necesario para el sistema de cámaras + aparcamiento gratuito)", "arrival_booking": "Los últimos 4 caracteres de tu código de reserva", "arrival_booking_where": "¿Dónde está mi código?", "arrival_need_plate": "Introduce la matrícula."}, "it": {"loading_guide": "Caricamento della guida…", "open_guide": "Apri la guida", "welcome_step_arrive": "So come arrivo a Praga", "welcome_step_save": "Salverò le informazioni del check-in", "welcome_go": "ANDIAMO", "arrival_car": "Auto", "arrival_plane": "Aereo", "arrival_train": "Treno", "arrival_bus": "Autobus", "arrival_other": "Altro", "arrival_plate": "Targa", "arrival_plate_hint": "(necessario per il sistema di telecamere + parcheggio gratuito)", "arrival_booking": "Gli ultimi 4 caratteri del tuo codice di prenotazione", "arrival_booking_where": "Dov’è il mio codice?", "arrival_need_plate": "Inserisci la targa."}, "pt": {"loading_guide": "A carregar o seu guia…", "open_guide": "Abrir o guia", "welcome_step_arrive": "Sei como vou chegar a Praga", "welcome_step_save": "Vou guardar as informações do check-in", "welcome_go": "VAMOS", "arrival_car": "Carro", "arrival_plane": "Avião", "arrival_train": "Comboio", "arrival_bus": "Autocarro", "arrival_other": "Outro", "arrival_plate": "Matrícula", "arrival_plate_hint": "(necessário para o sistema de câmaras + estacionamento gratuito)", "arrival_booking": "Os últimos 4 caracteres do seu código de reserva", "arrival_booking_where": "Onde está o meu código?", "arrival_need_plate": "Introduza a matrícula."}, "nl": {"loading_guide": "Je gids wordt geladen…", "open_guide": "Open de gids", "welcome_step_arrive": "Ik weet hoe ik in Praag aankom", "welcome_step_save": "Ik sla de check-in-info op", "welcome_go": "START", "arrival_car": "Auto", "arrival_plane": "Vliegtuig", "arrival_train": "Trein", "arrival_bus": "Bus", "arrival_other": "Anders", "arrival_plate": "Kenteken", "arrival_plate_hint": "(vereist voor het camerasysteem + gratis parkeren)", "arrival_booking": "De laatste 4 tekens van uw boekingscode", "arrival_booking_where": "Waar is mijn code?", "arrival_need_plate": "Vul het kenteken in."}, "pl": {"loading_guide": "Ładowanie przewodnika…", "open_guide": "Otwórz przewodnik", "welcome_step_arrive": "Wiem, jak dotrę do Pragi", "welcome_step_save": "Zapiszę informacje do zameldowania", "welcome_go": "START", "arrival_car": "Samochód", "arrival_plane": "Samolot", "arrival_train": "Pociąg", "arrival_bus": "Autobus", "arrival_other": "Inne", "arrival_plate": "Tablica rejestracyjna", "arrival_plate_hint": "(wymagane do systemu kamer + bezpłatny parking)", "arrival_booking": "Ostatnie 4 znaki twojego kodu rezerwacji", "arrival_booking_where": "Gdzie jest mój kod?", "arrival_need_plate": "Podaj numer tablicy rejestracyjnej."}, "sk": {"loading_guide": "Načítava sa váš sprievodca…", "open_guide": "Otvoriť sprievodcu", "welcome_step_arrive": "Viem, ako pridem do Prahy", "welcome_step_save": "Uložím si informácie na check-in", "welcome_go": "IDEME", "arrival_car": "Auto", "arrival_plane": "Lietadlo", "arrival_train": "Vlak", "arrival_bus": "Autobus", "arrival_other": "Iné", "arrival_plate": "EČV", "arrival_plate_hint": "(nutné pre kamerový systém + parkovanie zadarmo)", "arrival_booking": "Posledné 4 znaky vášho rezervačného kódu", "arrival_booking_where": "Kde nájdem kód?", "arrival_need_plate": "Zadajte EČV."}, "hu": {"loading_guide": "Az útmutató betöltése…", "open_guide": "Útmutató megnyitása", "welcome_step_arrive": "Tudom, hogyan érkezem Prágába", "welcome_step_save": "Elmentem a bejelentkezési információkat", "welcome_go": "MEHET", "arrival_car": "Autó", "arrival_plane": "Repülő", "arrival_train": "Vonat", "arrival_bus": "Busz", "arrival_other": "Egyéb", "arrival_plate": "Rendszám", "arrival_plate_hint": "(szükséges a kamerarendszerhez + ingyenes parkolás)", "arrival_booking": "Foglalási kódjának utolsó 4 karaktere", "arrival_booking_where": "Hol találom a kódomat?", "arrival_need_plate": "Adja meg a rendszámot."}, "ro": {"loading_guide": "Se încarcă ghidul…", "open_guide": "Deschide ghidul", "welcome_step_arrive": "Știu cum ajung la Praga", "welcome_step_save": "Voi salva informațiile de check-in", "welcome_go": "START", "arrival_car": "Mașină", "arrival_plane": "Avion", "arrival_train": "Tren", "arrival_bus": "Autobuz", "arrival_other": "Altceva", "arrival_plate": "Număr de înmatriculare", "arrival_plate_hint": "(necesar pentru sistemul de camere + parcare gratuită)", "arrival_booking": "Ultimele 4 caractere ale codului dvs. de rezervare", "arrival_booking_where": "Unde este codul meu?", "arrival_need_plate": "Introduceți numărul de înmatriculare."}, "el": {"loading_guide": "Φόρτωση του οδηγού σας…", "open_guide": "Άνοιγμα του οδηγού", "welcome_step_arrive": "Ξέρω πώς θα φτάσω στην Πράγα", "welcome_step_save": "Θα αποθηκεύσω τις πληροφορίες check-in", "welcome_go": "ΠΑΜΕ", "arrival_car": "Αυτοκίνητο", "arrival_plane": "Αεροπλάνο", "arrival_train": "Τρένο", "arrival_bus": "Λεωφορείο", "arrival_other": "Άλλο", "arrival_plate": "Πινακίδα κυκλοφορίας", "arrival_plate_hint": "(απαραίτητο για το σύστημα καμερών + δωρεάν στάθμευση)", "arrival_booking": "Οι τελευταίοι 4 χαρακτήρες του κωδικού κράτησής σας", "arrival_booking_where": "Πού είναι ο κωδικός μου;", "arrival_need_plate": "Εισαγάγετε την πινακίδα κυκλοφορίας."}, "sv": {"loading_guide": "Laddar din guide…", "open_guide": "Öppna guiden", "welcome_step_arrive": "Jag vet hur jag kommer till Prag", "welcome_step_save": "Jag sparar incheckningsuppgifterna", "welcome_go": "KÖR", "arrival_car": "Bil", "arrival_plane": "Flyg", "arrival_train": "Tåg", "arrival_bus": "Buss", "arrival_other": "Annat", "arrival_plate": "Registreringsskylt", "arrival_plate_hint": "(krävs för kamerasystemet + gratis parkering)", "arrival_booking": "De sista 4 tecknen i din bokningskod", "arrival_booking_where": "Var finns min kod?", "arrival_need_plate": "Ange registreringsskylten."}, "da": {"loading_guide": "Indlæser din guide…", "open_guide": "Åbn guiden", "welcome_step_arrive": "Jeg ved, hvordan jeg ankommer til Prag", "welcome_step_save": "Jeg gemmer check-in-oplysningerne", "welcome_go": "VIDERE", "arrival_car": "Bil", "arrival_plane": "Fly", "arrival_train": "Tog", "arrival_bus": "Bus", "arrival_other": "Andet", "arrival_plate": "Nummerplade", "arrival_plate_hint": "(påkrævet til kamerasystemet + gratis parkering)", "arrival_booking": "De sidste 4 tegn i din bookingkode", "arrival_booking_where": "Hvor er min kode?", "arrival_need_plate": "Indtast nummerpladen."}, "no": {"loading_guide": "Laster inn veiledningen…", "open_guide": "Åpne veiledningen", "welcome_step_arrive": "Jeg vet hvordan jeg kommer til Praha", "welcome_step_save": "Jeg lagrer innsjekkingsinformasjonen", "welcome_go": "START", "arrival_car": "Bil", "arrival_plane": "Fly", "arrival_train": "Tog", "arrival_bus": "Buss", "arrival_other": "Annet", "arrival_plate": "Skiltnummer", "arrival_plate_hint": "(påkrevd for kamerasystemet + gratis parkering)", "arrival_booking": "De siste 4 tegnene i reservasjonskoden din", "arrival_booking_where": "Hvor er koden min?", "arrival_need_plate": "Skriv inn skiltnummeret."}, "fi": {"loading_guide": "Oppaan lataaminen…", "open_guide": "Avaa opas", "welcome_step_arrive": "Tiedän, miten saavun Prahaan", "welcome_step_save": "Tallennan sisäänkirjautumistiedot", "welcome_go": "MENOKSI", "arrival_car": "Auto", "arrival_plane": "Lentokone", "arrival_train": "Juna", "arrival_bus": "Bussi", "arrival_other": "Muu", "arrival_plate": "Rekisterinumero", "arrival_plate_hint": "(tarvitaan kamerajärjestelmään + ilmaiseen pysäköintiin)", "arrival_booking": "Varauskoodisi 4 viimeistä merkkiä", "arrival_booking_where": "Missä koodini on?", "arrival_need_plate": "Anna rekisterinumero."}, "uk": {"loading_guide": "Завантаження вашого путівника…", "open_guide": "Відкрити путівник", "welcome_step_arrive": "Я знаю, як прибуду до Праги", "welcome_step_save": "Я збережу інформацію для заселення", "welcome_go": "ДАЛІ", "arrival_car": "Авто", "arrival_plane": "Літак", "arrival_train": "Поїзд", "arrival_bus": "Автобус", "arrival_other": "Інше", "arrival_plate": "Номерний знак", "arrival_plate_hint": "(необхідно для системи камер + безкоштовна парковка)", "arrival_booking": "Останні 4 символи вашого коду бронювання", "arrival_booking_where": "Де мій код?", "arrival_need_plate": "Введіть номерний знак."}, "ru": {"loading_guide": "Загрузка путеводителя…", "open_guide": "Открыть путеводитель", "welcome_step_arrive": "Я знаю, как приеду в Прагу", "welcome_step_save": "Я сохраню информацию для заезда", "welcome_go": "ПОЕХАЛИ", "arrival_car": "Машина", "arrival_plane": "Самолёт", "arrival_train": "Поезд", "arrival_bus": "Автобус", "arrival_other": "Другое", "arrival_plate": "Номерной знак", "arrival_plate_hint": "(необходимо для системы камер + бесплатная парковка)", "arrival_booking": "Последние 4 символа вашего кода бронирования", "arrival_booking_where": "Где мой код?", "arrival_need_plate": "Введите номерной знак."}, "tr": {"loading_guide": "Rehberiniz yükleniyor…", "open_guide": "Rehberi aç", "welcome_step_arrive": "Prag’a nasıl varacağımı biliyorum", "welcome_step_save": "Check-in bilgilerini kaydedeceğim", "welcome_go": "BAŞLA", "arrival_car": "Araba", "arrival_plane": "Uçak", "arrival_train": "Tren", "arrival_bus": "Otobüs", "arrival_other": "Diğer", "arrival_plate": "Plaka", "arrival_plate_hint": "(kamera sistemi + ücretsiz otopark için gerekli)", "arrival_booking": "Rezervasyon kodunuzun son 4 karakteri", "arrival_booking_where": "Kodum nerede?", "arrival_need_plate": "Lütfen plakayı girin."}, "ar": {"loading_guide": "جاري تحميل دليلك…", "open_guide": "افتح الدليل", "welcome_step_arrive": "أعرف كيف سأصل إلى براغ", "welcome_step_save": "سأحفظ معلومات تسجيل الوصول", "welcome_go": "انطلق", "arrival_car": "سيارة", "arrival_plane": "طائرة", "arrival_train": "قطار", "arrival_bus": "حافلة", "arrival_other": "أخرى", "arrival_plate": "لوحة السيارة", "arrival_plate_hint": "(مطلوب لنظام الكاميرات + صف سيارات مجاني)", "arrival_booking": "آخر 4 خانات من رمز الحجز", "arrival_booking_where": "أين رمز الحجز؟", "arrival_need_plate": "يرجى إدخال رقم لوحة السيارة."}, "he": {"loading_guide": "טוען את המדריך…", "open_guide": "פתח את המדריך", "welcome_step_arrive": "אני יודע איך אני מגיע לפראג", "welcome_step_save": "אשמור את פרטי הצ’ק-אין", "welcome_go": "קדימה", "arrival_car": "רכב", "arrival_plane": "מטוס", "arrival_train": "רכבת", "arrival_bus": "אוטובוס", "arrival_other": "אחר", "arrival_plate": "מספר רישוי", "arrival_plate_hint": "(נדרש למערכת המצלמות + חניה חינם)", "arrival_booking": "4 התווים האחרונים של קוד ההזמנה", "arrival_booking_where": "איפה קוד ההזמנה?", "arrival_need_plate": "נא להזין את מספר הרישוי."}, "hi": {"loading_guide": "आपका गाइड लोड हो रहा है…", "open_guide": "गाइड खोलें", "welcome_step_arrive": "मुझे पता है कि मैं प्राग कैसे पहुँचूँगा", "welcome_step_save": "मैं चेक-इन जानकारी सहेजूँगा", "welcome_go": "चलें", "arrival_car": "कार", "arrival_plane": "विमान", "arrival_train": "ट्रेन", "arrival_bus": "बस", "arrival_other": "अन्य", "arrival_plate": "नंबर प्लेट", "arrival_plate_hint": "(कैमरा सिस्टम + मुफ्त पार्किंग के लिए आवश्यक)", "arrival_booking": "अपने बुकिंग कोड के अंतिम 4 अक्षर", "arrival_booking_where": "मेरा कोड कहाँ है?", "arrival_need_plate": "कृपया नंबर प्लेट दर्ज करें।"}, "zh-CN": {"loading_guide": "正在加载指南…", "open_guide": "打开指南", "welcome_step_arrive": "我知道自己如何抵达布拉格", "welcome_step_save": "我会保存入住信息", "welcome_go": "出发", "arrival_car": "汽车", "arrival_plane": "飞机", "arrival_train": "火车", "arrival_bus": "公共汽车", "arrival_other": "其他", "arrival_plate": "车牌", "arrival_plate_hint": "（监控系统 + 免费停车所需）", "arrival_booking": "预订编号的后 4 位", "arrival_booking_where": "预订编号在哪里？", "arrival_need_plate": "请输入车牌号。"}, "zh-TW": {"loading_guide": "正在載入指南…", "open_guide": "開啟指南", "welcome_step_arrive": "我知道自己如何抵達布拉格", "welcome_step_save": "我會保存入住資訊", "welcome_go": "出發", "arrival_car": "汽車", "arrival_plane": "飛機", "arrival_train": "火車", "arrival_bus": "公車", "arrival_other": "其他", "arrival_plate": "車牌", "arrival_plate_hint": "（監控系統 + 免費停車所需）", "arrival_booking": "預訂編號的後 4 碼", "arrival_booking_where": "預訂編號在哪裡？", "arrival_need_plate": "請輸入車牌號碼。"}, "ja": {"loading_guide": "ガイドを読み込んでいます…", "open_guide": "ガイドを開く", "welcome_step_arrive": "プラハへの到着方法は分かっています", "welcome_step_save": "チェックイン情報を保存します", "welcome_go": "スタート", "arrival_car": "車", "arrival_plane": "飛行機", "arrival_train": "電車", "arrival_bus": "バス", "arrival_other": "その他", "arrival_plate": "ナンバープレート", "arrival_plate_hint": "（カメラシステム＋無料駐車に必要）", "arrival_booking": "予約コードの下 4 桁", "arrival_booking_where": "予約コードはどこ？", "arrival_need_plate": "ナンバープレートを入力してください。"}, "ko": {"loading_guide": "가이드를 불러오는 중…", "open_guide": "가이드 열기", "welcome_step_arrive": "프라하에 어떻게 도착하는지 알아요", "welcome_step_save": "체크인 정보를 저장할게요", "welcome_go": "시작", "arrival_car": "자동차", "arrival_plane": "비행기", "arrival_train": "기차", "arrival_bus": "버스", "arrival_other": "기타", "arrival_plate": "차량 번호판", "arrival_plate_hint": "(카메라 시스템 + 무료 주차에 필요)", "arrival_booking": "예약 코드의 마지막 4자리", "arrival_booking_where": "예약 코드는 어디에 있나요?", "arrival_need_plate": "차량 번호판을 입력해 주세요."}, "vi": {"loading_guide": "Đang tải hướng dẫn…", "open_guide": "Mở hướng dẫn", "welcome_step_arrive": "Tôi biết mình sẽ đến Praha bằng cách nào", "welcome_step_save": "Tôi sẽ lưu thông tin nhận phòng", "welcome_go": "BẮT ĐẦU", "arrival_car": "Xe hơi", "arrival_plane": "Máy bay", "arrival_train": "Tàu hỏa", "arrival_bus": "Xe buýt", "arrival_other": "Khác", "arrival_plate": "Biển số xe", "arrival_plate_hint": "(bắt buộc cho hệ thống camera + đỗ xe miễn phí)", "arrival_booking": "4 ký tự cuối của mã đặt chỗ", "arrival_booking_where": "Mã của tôi ở đâu?", "arrival_need_plate": "Vui lòng nhập biển số xe."}, "th": {"loading_guide": "กำลังโหลดคู่มือ…", "open_guide": "เปิดคู่มือ", "welcome_step_arrive": "ฉันรู้ว่าจะเดินทางมาปรากอย่างไร", "welcome_step_save": "ฉันจะบันทึกข้อมูลเช็คอิน", "welcome_go": "ไปเลย", "arrival_car": "รถยนต์", "arrival_plane": "เครื่องบิน", "arrival_train": "รถไฟ", "arrival_bus": "รถบัส", "arrival_other": "อื่นๆ", "arrival_plate": "ป้ายทะเบียน", "arrival_plate_hint": "(จำเป็นสำหรับระบบกล้อง + ที่จอดรถฟรี)", "arrival_booking": "4 ตัวท้ายของรหัสการจอง", "arrival_booking_where": "รหัสอยู่ที่ไหน?", "arrival_need_plate": "กรุณากรอกป้ายทะเบียน"}, "id": {"loading_guide": "Memuat panduan Anda…", "open_guide": "Buka panduan", "welcome_step_arrive": "Saya tahu bagaimana saya tiba di Praha", "welcome_step_save": "Saya akan menyimpan info check-in", "welcome_go": "MULAI", "arrival_car": "Mobil", "arrival_plane": "Pesawat", "arrival_train": "Kereta", "arrival_bus": "Bus", "arrival_other": "Lainnya", "arrival_plate": "Plat nomor", "arrival_plate_hint": "(wajib untuk sistem kamera + parkir gratis)", "arrival_booking": "4 karakter terakhir kode pemesanan Anda", "arrival_booking_where": "Di mana kode saya?", "arrival_need_plate": "Masukkan plat nomor."}};window.HS_GUIDE_URL="https://casitasinc-afk.github.io/houseboat-dock-guide/";</script>
-<script src="../assets/checklist.js"></script>
+<script>
+(function(){
+  var STRINGS = {"en": {"loading": "Loading…", "go": "GO"}, "cs": {"loading": "Načítání…", "go": "JDEME"}, "de": {"loading": "Wird geladen…", "go": "LOS"}, "fr": {"loading": "Chargement…", "go": "C’EST PARTI"}, "es": {"loading": "Cargando…", "go": "VAMOS"}, "it": {"loading": "Caricamento…", "go": "ANDIAMO"}, "pt": {"loading": "A carregar…", "go": "VAMOS"}, "nl": {"loading": "Laden…", "go": "START"}, "pl": {"loading": "Ładowanie…", "go": "START"}, "sk": {"loading": "Načítava sa…", "go": "IDEME"}, "hu": {"loading": "Betöltés…", "go": "MEHET"}, "ro": {"loading": "Se încarcă…", "go": "START"}, "el": {"loading": "Φόρτωση…", "go": "ΠΑΜΕ"}, "sv": {"loading": "Laddar…", "go": "KÖR"}, "da": {"loading": "Indlæser…", "go": "VIDERE"}, "no": {"loading": "Laster…", "go": "START"}, "fi": {"loading": "Ladataan…", "go": "MENOKSI"}, "uk": {"loading": "Завантаження…", "go": "ДАЛІ"}, "ru": {"loading": "Загрузка…", "go": "ПОЕХАЛИ"}, "tr": {"loading": "Yükleniyor…", "go": "BAŞLA"}, "ar": {"loading": "جاري التحميل…", "go": "انطلق"}, "he": {"loading": "טוען…", "go": "קדימה"}, "hi": {"loading": "लोड हो रहा है…", "go": "चलें"}, "zh-CN": {"loading": "加载中…", "go": "出发"}, "zh-TW": {"loading": "載入中…", "go": "出發"}, "ja": {"loading": "読み込み中…", "go": "スタート"}, "ko": {"loading": "로딩 중…", "go": "시작"}, "vi": {"loading": "Đang tải…", "go": "BẮT ĐẦU"}, "th": {"loading": "กำลังโหลด…", "go": "ไปเลย"}, "id": {"loading": "Memuat…", "go": "MULAI"}};
+  var TARGET = "https://casitasinc-afk.github.io/houseboat-dock-guide/en/start-here/";
+  var aliases={'zh-tw':'zh-TW','zh-hk':'zh-TW','zh-mo':'zh-TW','zh-cn':'zh-CN','zh-sg':'zh-CN','zh':'zh-CN','nb':'no','nn':'no','nb-no':'no','nn-no':'no','in':'id','iw':'he'};
+  function resolve(tag){
+    var l=String(tag||'').toLowerCase().replace(/_/g,'-');
+    if(!l) return '';
+    var hit=aliases[l];
+    if(hit&&STRINGS[hit]) return hit;
+    for(var k in STRINGS) if(k.toLowerCase()===l) return k;
+    var pre=l.split('-')[0];
+    hit=aliases[pre];
+    if(hit&&STRINGS[hit]) return hit;
+    for(var k in STRINGS) if(k.toLowerCase()===pre) return k;
+    return '';
+  }
+  function pickLang(){
+    var list=[];
+    try{
+      if(navigator.languages&&navigator.languages.length) list=Array.prototype.slice.call(navigator.languages);
+      else if(navigator.language) list=[navigator.language];
+    }catch(e){}
+    for(var i=0;i<list.length;i++){ var c=resolve(list[i]); if(c) return c; }
+    return 'en';
+  }
+  function isFramed(){
+    try { return window.self !== window.top; } catch(e){ return true; }
+  }
+  function normBooking(v){ return String(v||'').trim().toUpperCase().replace(/\s+/g,''); }
+  function isValidR4(v){ return /^[A-Z0-9]{4}$/.test(String(v||'')); }
+  function readR(){
+    var r='';
+    try { r=(new URLSearchParams(location.search).get('r')||'').trim(); } catch(e){}
+    if(!r && location.hash){
+      var m=/[?&#]r=([^&]+)/.exec(location.hash);
+      if(m) try { r=decodeURIComponent(m[1]||'').trim(); } catch(e2){ r=m[1]; }
+    }
+    if(!r){
+      try {
+        var ref=document.referrer||'';
+        if(ref) r=(new URL(ref).searchParams.get('r')||'').trim();
+      } catch(e){}
+    }
+    if(!r){
+      try { r=(localStorage.getItem('hs-guest-r')||'').trim(); } catch(e){}
+    }
+    r=normBooking(r);
+    if(r && isValidR4(r) && r.length===4) r='';
+    return r;
+  }
+  function withR(url){
+    var r=readR();
+    if(!r) return url;
+    try{
+      var u=new URL(url, location.href);
+      u.searchParams.set('r', r);
+      return u.href;
+    }catch(e){ return url; }
+  }
+  function isHold(v){
+    try { return (new URLSearchParams(location.search).get('hold')||'').trim()===v; } catch(e){ return false; }
+  }
+  var lang=pickLang();
+  var pack=STRINGS[lang]||STRINGS.en;
+  try { document.documentElement.lang=lang; document.documentElement.dir=(lang==='ar'||lang==='he')?'rtl':'ltr'; }catch(e){}
+  var sub=document.getElementById('welcome-sub');
+  if(sub && pack.loading) sub.textContent=pack.loading;
+  var url=withR(TARGET);
+  var go=document.getElementById('welcome-go');
+  var loadingEl=document.getElementById('welcome-loading');
+  if(go){
+    go.href=url;
+    if(pack.go) go.textContent=pack.go;
+    go.addEventListener('click', function(ev){
+      go.href=url;
+      if(!isFramed()){
+        ev.preventDefault();
+        location.href=url;
+        return;
+      }
+      try{
+        window.top.location.href=url;
+        ev.preventDefault();
+      }catch(err){
+        try { window.open(url,'_blank','noopener'); ev.preventDefault(); }
+        catch(e2){ go.target='_blank'; go.rel='noopener'; }
+      }
+    });
+  }
+  function reveal(){
+    if(loadingEl){
+      loadingEl.classList.add('is-out');
+      setTimeout(function(){ loadingEl.hidden=true; }, 480);
+    }
+    if(go){
+      go.hidden=false;
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ go.classList.add('is-in'); });
+      });
+    }
+  }
+  if(isHold('loading')){
+    if(go) go.hidden=true;
+    if(loadingEl){ loadingEl.hidden=false; loadingEl.classList.remove('is-out'); }
+  } else if(isHold('go')){
+    if(loadingEl){ loadingEl.hidden=true; loadingEl.classList.add('is-out'); }
+    if(go){ go.hidden=false; go.classList.add('is-in'); }
+  } else {
+    setTimeout(reveal, 2000);
+  }
+})();
+</script>
 </body></html>

@@ -269,11 +269,11 @@ body.hs-embed .hs-arrival-booking input[type=text]{width:5.2em;min-width:5.2em;m
 body.hs-embed .hs-booking-where{font-size:10.5pt;color:#0b6a96}
 
 
-/* Welcome / QR landing: title, boat loading, then 3 tappable steps + GO. */
-html:has(body.welcome-page){height:auto;min-height:100%;min-height:100vh}
-body.welcome-page{margin:0;min-height:100%;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:16px 14px 24px;text-align:center}
+/* Archived fun-steps landing at /welcome-steps/. */
+html:has(body.welcome-steps-page){height:auto;min-height:100%;min-height:100vh}
+body.welcome-steps-page{margin:0;min-height:100%;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:16px 14px 24px;text-align:center}
 @media(min-height:700px){
-  body.welcome-page{align-items:center}
+  body.welcome-steps-page{align-items:center}
 }
 .welcome-hero{width:100%;max-width:520px;margin:0 auto;position:relative}
 .welcome-hero h1{margin:0 0 10px;font-family:var(--font);font-weight:300;letter-spacing:2px;line-height:1.15;color:#fff;text-shadow:var(--shadow);font-size:24pt}
@@ -318,8 +318,8 @@ body.welcome-page{margin:0;min-height:100%;min-height:100vh;display:flex;align-i
 .welcome-booking .hs-booking-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .welcome-booking input[name="r4"]{width:5.6em;min-height:44px;font:inherit;font-size:16pt;font-weight:700;letter-spacing:.12em;text-align:center;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:8px 8px;text-shadow:none;outline:none;text-transform:uppercase}
 .welcome-booking .hs-booking-where{color:#9ad4f0;font-size:11pt;text-shadow:none}
-.welcome-go{display:block;width:100%;box-sizing:border-box;margin:12px 0 10px;padding:18px 16px;min-height:76px;border-radius:18px;background:#f5c518;color:#111;font-family:var(--font);font-size:28pt;font-weight:800;letter-spacing:.12em;line-height:1.1;text-align:center;text-decoration:none;text-shadow:none;border:1px solid rgba(255,255,255,.55);box-shadow:0 4px 18px rgba(0,0,0,.45);touch-action:manipulation}
-.welcome-go:hover,.welcome-go:focus{color:#111;background:#ffd54a}
+body.welcome-steps-page .welcome-go{display:block;width:100%;box-sizing:border-box;margin:12px 0 10px;padding:18px 16px;min-height:76px;border-radius:18px;background:#f5c518;color:#111;font-family:var(--font);font-size:28pt;font-weight:800;letter-spacing:.12em;line-height:1.1;text-align:center;text-decoration:none;text-shadow:none;border:1px solid rgba(255,255,255,.55);box-shadow:0 4px 18px rgba(0,0,0,.45);touch-action:manipulation}
+body.welcome-steps-page .welcome-go:hover,body.welcome-steps-page .welcome-go:focus{color:#111;background:#ffd54a}
 .welcome-plain{display:inline-block;color:#9ad4f0;font-size:12pt;font-weight:400;text-shadow:none}
 .welcome-confetti{position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden}
 .welcome-bit{position:absolute;top:0;width:8px;height:10px;border-radius:2px;opacity:.95;animation:welcome-confetti 800ms ease-in forwards}
@@ -331,8 +331,37 @@ body.welcome-page{margin:0;min-height:100%;min-height:100vh;display:flex;align-i
   .welcome-hero h1{font-size:20pt;letter-spacing:1px}
   .welcome-sub{font-size:13pt}
   .welcome-step{font-size:13pt;min-height:48px;padding:10px 10px}
-  .welcome-go{font-size:24pt;min-height:68px;padding:16px 12px}
+  body.welcome-steps-page .welcome-go{font-size:24pt;min-height:68px;padding:16px 12px}
 }
 @media(min-width:768px){
   .welcome-hero h1{font-size:32pt}
+}
+
+
+/* Minimal QR /welcome/: pure white, short load, then one green GO. */
+html:has(body.welcome-page),body.welcome-page{height:100%;min-height:100%;min-height:100vh;margin:0;background:#fff}
+body.welcome-page{display:flex;align-items:center;justify-content:center;padding:24px 20px;text-align:center;color:#1a2330;text-shadow:none;font-size:14pt}
+body.welcome-page::before{display:none;content:none;background:none}
+.welcome-stage{position:relative;width:100%;max-width:420px;min-height:160px;display:flex;align-items:center;justify-content:center}
+.welcome-load{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:opacity .45s ease}
+.welcome-load.is-out{opacity:0;pointer-events:none;position:absolute}
+.welcome-load[hidden]{display:none}
+.welcome-ico{width:72px;height:56px;animation:welcome-line-bob 1.4s ease-in-out infinite}
+.welcome-ico svg{display:block;width:72px;height:56px}
+@keyframes welcome-line-bob{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-6px)}
+}
+.welcome-loading-text{margin:0;font-family:var(--font);font-size:11pt;font-weight:400;letter-spacing:.04em;color:#5a6a78;text-shadow:none}
+body.welcome-page .welcome-go{display:flex;align-items:center;justify-content:center;width:100%;max-width:360px;box-sizing:border-box;margin:0;padding:18px 20px;min-height:80px;border-radius:20px;background:#2e7d32;color:#fff;font-family:var(--font);font-size:32pt;font-weight:800;letter-spacing:.14em;line-height:1;text-align:center;text-decoration:none;text-shadow:none;border:0;box-shadow:0 6px 20px rgba(46,125,50,.28);touch-action:manipulation;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .5s ease,transform .5s ease,background .15s ease}
+body.welcome-page .welcome-go.is-in{opacity:1;transform:none;pointer-events:auto}
+body.welcome-page .welcome-go[hidden]{display:none}
+body.welcome-page .welcome-go:hover,body.welcome-page .welcome-go:focus{color:#fff;background:#1b5e20}
+@media(max-width:480px){
+  body.welcome-page .welcome-go{font-size:28pt;min-height:72px;padding:16px 16px}
+}
+@media(max-height:480px){
+  .welcome-ico{width:60px;height:46px}
+  .welcome-ico svg{width:60px;height:46px}
+  body.welcome-page .welcome-go{min-height:64px;font-size:24pt;padding:14px 16px}
 }
