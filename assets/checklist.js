@@ -1,7 +1,10 @@
 /* Houseboat Dock guide: guest id + "What we need from you" checklist.
 
    Stores ?r=<code> in localStorage (hs-guest-r) on every page, including the
-   language chooser, and keeps it on same-origin language-switch links.
+   language chooser and the checklist-embed iframe. Also tries document.referrer
+   (Google Sites sometimes forwards the parent URL, with ?r=, as the referrer)
+   when the embed URL itself has no ?r=. If no code is known, the arrival form
+   shows an optional "Booking code (HM…)" field; a value is stored as hs-guest-r.
 
    CHECKLIST_ENDPOINT: base URL (no path). POSTs JSON to <base>/checklist
    with Content-Type application/json (no Authorization header):
@@ -36,13 +39,72 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     try { localStorage.setItem(k, v); } catch (e) {}
   }
 
+  var currentR = '';
+
+  function queryR(search) {
+    try {
+      return (new URLSearchParams(search || '').get('r') || '').trim();
+    } catch (e) { return ''; }
+  }
+
+  function rFromReferrer() {
+    var ref = '';
+    try { ref = document.referrer || ''; } catch (e) { return ''; }
+    if (!ref) return '';
+    try {
+      var u = new URL(ref);
+      var r = (u.searchParams.get('r') || '').trim();
+      if (r) return r;
+      if (u.hash && u.hash.indexOf('r=') !== -1) {
+        var h = u.hash.replace(/^#/, '');
+        if (h.charAt(0) === '?') h = h.slice(1);
+        r = (new URLSearchParams(h).get('r') || '').trim();
+        if (r) return r;
+      }
+    } catch (e) {}
+    try {
+      var m = /[?&#]r=([^&?#]+)/.exec(ref);
+      return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')).trim() : '';
+    } catch (e2) { return ''; }
+  }
+
+  function normBooking(v) {
+    return String(v || '').trim().toUpperCase().replace(/\s+/g, '');
+  }
+
+  function adoptGuestId(r) {
+    r = normBooking(r);
+    if (!r) return currentR;
+    var prev = currentR;
+    if (prev === r) return r;
+    storeSet(GUEST_KEY, r);
+    if (!prev) {
+      var keyed = loadState(r);
+      var unkeyed = loadState('');
+      var k;
+      var empty = true;
+      for (k in keyed) { if (Object.prototype.hasOwnProperty.call(keyed, k)) { empty = false; break; } }
+      if (empty) {
+        for (k in unkeyed) { if (Object.prototype.hasOwnProperty.call(unkeyed, k)) { empty = false; break; } }
+        if (!empty) saveState(r, unkeyed);
+      }
+      var ka = loadArrival(r);
+      var ua = loadArrival('');
+      if (!ka.transport && ua.transport) saveArrival(r, ua);
+    }
+    currentR = r;
+    try { document.documentElement.setAttribute('data-hs-r', r); } catch (e) {}
+    return r;
+  }
+
   function guestId() {
     var r = '';
-    try {
-      r = (new URLSearchParams(location.search).get('r') || '').trim();
-    } catch (e) {}
-    if (r) storeSet(GUEST_KEY, r);
-    return r || storeGet(GUEST_KEY) || '';
+    try { r = queryR(location.search); } catch (e) {}
+    if (!r) r = rFromReferrer();
+    if (!r) r = storeGet(GUEST_KEY) || '';
+    r = String(r || '').trim();
+    if (r) adoptGuestId(r);
+    return currentR || r;
   }
 
   function stateKey(r) {
@@ -253,6 +315,11 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     if (plateWrap) plateWrap.hidden = transport !== 'car';
   }
 
+  function showBookingField(form, r) {
+    var wrap = form.querySelector('.hs-arrival-booking');
+    if (wrap) wrap.hidden = !!r;
+  }
+
   function fillForm(form, a) {
     a = a || {};
     setTransport(form, a.transport || '');
@@ -262,6 +329,7 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     if (eta) eta.value = normTime(a.eta || '');
     var err = form.querySelector('.hs-arrival-err');
     if (err) { err.hidden = true; err.textContent = ''; }
+    showBookingField(form, currentR);
   }
 
   function readForm(form) {
@@ -296,12 +364,29 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
       label.setAttribute('data-default-label', label.textContent.replace(/\s+/g, ' ').trim());
     }
 
-    var saved = loadArrival(r);
+    var saved = loadArrival(currentR || r);
     if (st['1'] && saved.transport && saved.eta) {
       apply(btn, true);
       if (label) label.textContent = summary(saved, form);
     }
     fillForm(form, saved);
+    showBookingField(form, currentR);
+
+    var bookingInput = form.querySelector('[name="booking"]');
+    if (bookingInput) {
+      bookingInput.addEventListener('input', function () {
+        var s = this.selectionStart, e = this.selectionEnd, v = this.value.toUpperCase();
+        this.value = v;
+        try { this.setSelectionRange(s, e); } catch (err) {}
+      });
+      bookingInput.addEventListener('change', function () {
+        var code = normBooking(this.value);
+        if (code) {
+          adoptGuestId(code);
+          showBookingField(form, currentR);
+        }
+      });
+    }
 
     form.querySelectorAll('.hs-chip').forEach(function (chip) {
       chip.addEventListener('click', function () {
@@ -327,7 +412,7 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     btn.addEventListener('click', function () {
       var open = form.hidden;
       setFormOpen(form, btn, open);
-      if (open) fillForm(form, loadArrival(r));
+      if (open) fillForm(form, loadArrival(currentR));
     });
 
     form.addEventListener('submit', function (ev) {
@@ -340,13 +425,19 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
         return;
       }
       if (err) { err.hidden = true; err.textContent = ''; }
-      saveArrival(r, a);
+      if (bookingInput) {
+        var code = normBooking(bookingInput.value);
+        if (code) adoptGuestId(code);
+      }
+      var id = currentR;
+      saveArrival(id, a);
       st['1'] = true;
-      saveState(r, st);
+      saveState(id, st);
       apply(btn, true);
       if (label) label.textContent = summary(a, form);
       setFormOpen(form, btn, false);
-      notifyDone(r, 1, lang, arrivalText(a));
+      showBookingField(form, currentR);
+      notifyDone(id, 1, lang, arrivalText(a));
     });
   }
 
@@ -355,8 +446,9 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     var root = scope.querySelector('.hs-checklist');
     if (!root) return;
     var lang = root.getAttribute('data-lang') || document.documentElement.lang || '';
-    var st = loadState(r);
-    initArrival(root, r, lang, st);
+    if (r && !currentR) adoptGuestId(r);
+    var st = loadState(currentR);
+    initArrival(root, currentR, lang, st);
     root.querySelectorAll('.hs-check').forEach(function (btn) {
       var item = btn.getAttribute('data-item');
       if (item === '1') return;
@@ -365,11 +457,11 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
         var done = btn.getAttribute('aria-pressed') !== 'true';
         apply(btn, done);
         st[item] = done;
-        saveState(r, st);
+        saveState(currentR, st);
         var n = parseInt(item, 10);
         if (isNaN(n)) n = item;
-        if (done) notifyDone(r, n, lang);
-        else if (r) dropQueued(r, n);
+        if (done) notifyDone(currentR, n, lang);
+        else if (currentR) dropQueued(currentR, n);
       });
     });
   }
@@ -448,7 +540,13 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     if (!mount) return;
 
     if (!mount.querySelector('.hs-checklist') || !mount.getAttribute('data-active-lang')) {
-      mountChecklistLang(pickBrowserLang(supportedLangs()));
+      if (document.body && document.body.classList.contains('hs-embed')) {
+        var q = '';
+        try { q = (new URLSearchParams(location.search).get('lang') || '').trim(); } catch (e) {}
+        mountChecklistLang(resolveLang(q, supportedLangs()) || 'en');
+      } else {
+        mountChecklistLang(pickBrowserLang(supportedLangs()));
+      }
     }
 
     function show(lang) {
@@ -477,7 +575,7 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     watchLinks(r);
     bindRootLangSwitch(r);
     flushQueue();
-    initChecklist(r);
+    initChecklist(currentR);
   }
 
   if (document.readyState === 'loading') {
