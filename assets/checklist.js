@@ -717,6 +717,256 @@ var CHECKLIST_R4_ENABLED = true;
     });
   }
 
+  function welcomeLangs() {
+    var pack = window.HS_WELCOME_STRINGS || {};
+    return Object.keys(pack);
+  }
+
+  function applyWelcomeStrings(lang) {
+    var pack = (window.HS_WELCOME_STRINGS || {})[lang] || (window.HS_WELCOME_STRINGS || {}).en || {};
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n');
+      if (k && pack[k]) el.textContent = pack[k];
+    });
+    try {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = (lang === 'ar' || lang === 'he') ? 'rtl' : 'ltr';
+    } catch (e) {}
+    return pack;
+  }
+
+  function burstConfetti(anchor) {
+    var box = document.getElementById('welcome-confetti');
+    if (!box) return;
+    var rect = (anchor && anchor.getBoundingClientRect) ? anchor.getBoundingClientRect() : {left: window.innerWidth / 2, top: 120, width: 0, height: 0};
+    var cx = rect.left + rect.width / 2;
+    var cy = rect.top + Math.min(rect.height / 2, 24);
+    var colors = ['#f5c518', '#ff7043', '#66bb6a', '#42a5f5', '#fff', '#ec407a', '#ab47bc'];
+    for (var i = 0; i < 18; i++) {
+      var bit = document.createElement('span');
+      bit.className = 'welcome-bit';
+      bit.style.left = cx + 'px';
+      bit.style.top = cy + 'px';
+      bit.style.background = colors[i % colors.length];
+      var dx = (Math.random() * 160 - 80) + 'px';
+      var dy = (Math.random() * 140 + 40) + 'px';
+      bit.style.setProperty('--dx', dx);
+      bit.style.setProperty('--dy', dy);
+      box.appendChild(bit);
+      (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 850); })(bit);
+    }
+  }
+
+  function markWelcomeStep(el, done, celebrate) {
+    if (!el) return;
+    var was = el.classList.contains('is-done');
+    el.setAttribute('aria-pressed', done ? 'true' : 'false');
+    el.classList.toggle('is-done', !!done);
+    if (done && celebrate && !was) {
+      el.classList.remove('pop');
+      void el.offsetWidth;
+      el.classList.add('pop');
+      burstConfetti(el);
+    }
+  }
+
+  function isFramed() {
+    try { return window.self !== window.top; } catch (e) { return true; }
+  }
+
+  function guideUrlWithR(r) {
+    var base = (typeof window.HS_GUIDE_URL === 'string' && window.HS_GUIDE_URL) || (location.origin + location.pathname.replace(/welcome\/?$/, ''));
+    try {
+      var u = new URL(base, location.href);
+      if (r) u.searchParams.set('r', r);
+      return u.href;
+    } catch (e) { return base; }
+  }
+
+  function initWelcome() {
+    if (!document.body || !document.body.classList.contains('welcome-page')) return false;
+    var supported = welcomeLangs();
+    var lang = pickBrowserLang(supported.length ? supported : ['en']);
+    var pack = applyWelcomeStrings(lang);
+    var loading = document.getElementById('welcome-loading');
+    var play = document.getElementById('welcome-play');
+    var stepArrive = document.getElementById('welcome-step-arrive');
+    var stepPlate = document.getElementById('welcome-step-plate');
+    var stepSave = document.getElementById('welcome-step-save');
+    var plateWrap = document.getElementById('welcome-plate');
+    var plateInput = document.getElementById('welcome-plate-input');
+    var bookingWrap = document.getElementById('welcome-booking');
+    var bookingInput = document.getElementById('welcome-booking-input');
+    var goBtn = document.getElementById('welcome-go');
+    var plain = document.getElementById('welcome-plain');
+    var hold = '';
+    try { hold = (new URLSearchParams(location.search).get('hold') || '').trim(); } catch (e) {}
+
+    var st = loadState(currentR);
+    var saved = loadArrival(currentR);
+
+    function selectedTransport() {
+      var chip = document.querySelector('#welcome-chips .hs-chip[aria-pressed="true"]');
+      return chip ? chip.getAttribute('data-transport') : '';
+    }
+
+    function setTransportUI(transport) {
+      document.querySelectorAll('#welcome-chips .hs-chip').forEach(function (c) {
+        c.setAttribute('aria-pressed', c.getAttribute('data-transport') === transport ? 'true' : 'false');
+      });
+      if (plateWrap) plateWrap.hidden = transport !== 'car';
+    }
+
+    function arrivalReady() {
+      var t = selectedTransport();
+      if (!t) return false;
+      if (t === 'car' && !machinePlate(plateInput ? plateInput.value : '')) return false;
+      return true;
+    }
+
+    function currentArrival() {
+      var prev = loadArrival(currentR) || {};
+      return {
+        transport: selectedTransport(),
+        plate: plateInput ? displayPlate(plateInput.value) : '',
+        eta: prev.eta || ''
+      };
+    }
+
+    function syncArrival(celebrate) {
+      var a = currentArrival();
+      saveArrival(currentR, a);
+      var ready = arrivalReady();
+      st['1'] = ready;
+      saveState(currentR, st);
+      markWelcomeStep(stepArrive, !!a.transport, celebrate && !!a.transport);
+      markWelcomeStep(stepPlate, a.transport === 'car' && !!machinePlate(a.plate), celebrate && a.transport === 'car');
+      if (ready) notifyDone(currentR, 1, lang, arrivalText(a));
+      return ready;
+    }
+
+    function setBookingVisible() {
+      if (!bookingWrap) return;
+      bookingWrap.hidden = !!currentR;
+      if (bookingInput && !currentR) bookingInput.value = currentR4 || '';
+    }
+
+    function setGuideHrefs() {
+      var url = guideUrlWithR(currentR);
+      if (goBtn) goBtn.href = url;
+      if (plain) plain.href = url;
+    }
+
+    if (saved.transport) {
+      setTransportUI(saved.transport);
+      if (plateInput) plateInput.value = displayPlate(saved.plate || '');
+      markWelcomeStep(stepArrive, true, false);
+      if (saved.transport === 'car' && machinePlate(saved.plate)) markWelcomeStep(stepPlate, true, false);
+    }
+    if (st['2']) markWelcomeStep(stepSave, true, false);
+    setBookingVisible();
+    setGuideHrefs();
+
+    document.querySelectorAll('#welcome-chips .hs-chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        setTransportUI(chip.getAttribute('data-transport'));
+        if (chip.getAttribute('data-transport') === 'car' && plateInput) {
+          try { plateInput.focus(); } catch (e) {}
+        }
+        syncArrival(true);
+      });
+    });
+
+    if (stepArrive) {
+      stepArrive.addEventListener('click', function () {
+        var first = document.querySelector('#welcome-chips .hs-chip');
+        if (first) first.focus();
+      });
+    }
+
+    if (plateInput) {
+      plateInput.addEventListener('input', function () {
+        var s = this.selectionStart, e = this.selectionEnd, v = this.value.toUpperCase();
+        this.value = v;
+        try { this.setSelectionRange(s, e); } catch (err) {}
+        if (machinePlate(v)) syncArrival(true);
+        else markWelcomeStep(stepPlate, false, false);
+      });
+    }
+    if (stepPlate) {
+      stepPlate.addEventListener('click', function () {
+        if (machinePlate(plateInput && plateInput.value)) syncArrival(true);
+        else if (plateInput) {
+          try { plateInput.focus(); } catch (e) {}
+        }
+      });
+    }
+
+    if (bookingInput) {
+      var syncR4Field = function (raw) {
+        var next = normR4(raw);
+        bookingInput.value = next;
+        if (isValidR4(next)) adoptR4(next);
+        else clearR4();
+        setGuideHrefs();
+        return next;
+      };
+      bookingInput.addEventListener('input', function () { syncR4Field(this.value); });
+      bookingInput.addEventListener('paste', function (ev) {
+        ev.preventDefault();
+        var clip = '';
+        try { clip = (ev.clipboardData || window.clipboardData).getData('text') || ''; } catch (e) {}
+        var alnum = String(clip).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        syncR4Field(alnum.slice(-4));
+      });
+    }
+
+    if (stepSave) {
+      stepSave.addEventListener('click', function () {
+        var done = stepSave.getAttribute('aria-pressed') !== 'true';
+        st['2'] = done;
+        saveState(currentR, st);
+        markWelcomeStep(stepSave, done, done);
+        if (done) notifyDone(currentR, 2, lang);
+        else if (currentR) dropQueued(currentR, 2);
+        else if (currentR4) dropQueuedR4(currentR4, 2);
+      });
+    }
+
+    function goToGuide(ev) {
+      setGuideHrefs();
+      var url = guideUrlWithR(currentR);
+      if (!isFramed()) {
+        if (ev) ev.preventDefault();
+        location.href = url;
+        return;
+      }
+      try {
+        window.top.location.href = url;
+        if (ev) ev.preventDefault();
+      } catch (err) {
+        try { window.open(url, '_blank', 'noopener'); if (ev) ev.preventDefault(); } catch (e2) {
+          if (goBtn) { goBtn.target = '_blank'; goBtn.rel = 'noopener'; }
+        }
+      }
+    }
+    if (goBtn) goBtn.addEventListener('click', goToGuide);
+
+    function reveal() {
+      if (loading) loading.hidden = true;
+      if (play) play.hidden = false;
+    }
+    if (hold === 'loading') {
+      if (play) play.hidden = true;
+      if (loading) loading.hidden = false;
+    } else if (hold === 'steps') {
+      reveal();
+    } else {
+      setTimeout(reveal, 1400);
+    }
+    return true;
+  }
+
   function init() {
     var r = guestId();
     if (r) {
@@ -727,7 +977,7 @@ var CHECKLIST_R4_ENABLED = true;
     bindRootLangSwitch(r);
     bindParkingThumbs();
     flushQueue();
-    initChecklist(currentR);
+    if (!initWelcome()) initChecklist(currentR);
   }
 
   if (document.readyState === 'loading') {
