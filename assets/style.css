@@ -170,6 +170,7 @@ main mark.hs-hit{box-shadow:0 0 0 2px #ffd54a}
 .hs-chip:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .hs-arrival-field{margin-top:12px}
 .hs-arrival-field label{display:block;font-weight:700;font-size:12pt;margin:0 0 6px;color:#fff;text-shadow:none}
+.hs-plate-hint{display:block;font-weight:400;font-size:10.5pt;margin-top:3px;line-height:1.3;opacity:.92}
 .hs-arrival input[type=text],
 .hs-arrival input[type=time]{width:100%;min-height:48px;font:inherit;font-size:14pt;font-weight:400;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:8px 12px;text-shadow:none;outline:none;color-scheme:dark;-webkit-appearance:none;appearance:none}
 .hs-arrival input[type=text]{text-transform:uppercase;letter-spacing:.04em}
@@ -230,6 +231,7 @@ body.hs-embed .hs-check-item{gap:5px}
 body.hs-embed .hs-arrival{padding:8px;background:#f4f7fa;border:1px solid #c5d0da;color:#1a2330;box-shadow:none}
 body.hs-embed .hs-arrival-modes legend,
 body.hs-embed .hs-arrival-field label{color:#1a2330;text-shadow:none;font-size:10.5pt;margin:0 0 2px}
+body.hs-embed .hs-plate-hint{color:#334155;opacity:1;font-size:9.5pt}
 body.hs-embed .hs-arrival-field{margin-top:6px}
 body.hs-embed .hs-chips{gap:5px}
 body.hs-embed .hs-chip{flex:1 1 calc(33.33% - 5px);min-width:0;min-height:36px;padding:4px 6px;font-size:11pt;background:#fff;color:#1a2330;border-color:#8aa0b3}
