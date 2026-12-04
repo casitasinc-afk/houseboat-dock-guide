@@ -121,3 +121,23 @@ th,td{border:1px solid rgba(255,255,255,.4);padding:6px 8px;background:none}
 @media(min-width:700px){
   .page-blackout .panel-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Full-text search box (header) + results dropdown. Logical properties keep it correct for RTL (ar, he). */
+.hs-search{position:relative;display:block;margin:2px 18px 10px;max-width:560px;font-family:var(--font);font-size:12pt;font-weight:400;line-height:1.3}
+.hero.big .hs-search{margin-inline:auto;width:calc(100% - 28px);margin-top:12px}
+.hs-ico{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);font-size:12pt;pointer-events:none;text-shadow:none;opacity:.85}
+.hs-search input{width:100%;font:inherit;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.4);border-radius:22px;padding:8px 14px;padding-inline-start:38px;text-shadow:none;outline:none;-webkit-appearance:none;appearance:none;min-height:40px}
+.hs-search input::placeholder{color:#d5e4ee;opacity:.9}
+.hs-search input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(73,170,212,.45)}
+.hs-search input::-webkit-search-cancel-button{filter:invert(1);cursor:pointer}
+.hs-results{position:absolute;inset-inline:0;top:calc(100% + 6px);z-index:50;list-style:none;margin:0;padding:4px;max-height:min(70vh,520px);overflow:auto;background:#12222d;border:1px solid rgba(255,255,255,.35);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.6);text-shadow:none}
+.hs-results[hidden]{display:none}
+.hs-results li{margin:0;border-radius:10px}
+.hs-results li.on{background:rgba(73,170,212,.28)}
+.hs-results a{display:block;padding:8px 10px;color:#fff;text-decoration:none;text-shadow:none;border-radius:10px}
+.hs-results .hs-t{display:block;font-weight:700;font-size:12pt;color:#fff}
+.hs-results .hs-s{display:block;margin-top:2px;font-size:10.5pt;font-weight:300;line-height:1.4;color:#d5e4ee;overflow-wrap:anywhere}
+.hs-results mark,main mark.hs-hit{background:#ffd54a;color:#111;border-radius:3px;padding:0 1px;text-shadow:none}
+.hs-results .hs-none{padding:10px 12px;color:#d5e4ee;font-weight:300}
+main mark.hs-hit{box-shadow:0 0 0 2px #ffd54a}
+@media(max-width:860px){.hs-search{margin:2px 14px 8px;max-width:none}}
