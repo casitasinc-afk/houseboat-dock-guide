@@ -433,3 +433,5 @@ main .hs-btn-link,main .hs-btn-link:hover,main .hs-btn-link:focus,main .hs-home,
 .hs-faq-txt{font-weight:400;font-size:10.5pt;line-height:1.25}
 .hs-faq-txt b{font-weight:800}
 .hs-faq-arrow{align-self:center;margin-inline-start:2px}
+
+.hero .brand,.hero.big .brand{text-align:center;padding-inline:14px}
