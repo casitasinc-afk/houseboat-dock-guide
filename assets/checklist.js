@@ -6,19 +6,26 @@
    CHECKLIST_ENDPOINT: base URL (no path). POSTs JSON to <base>/checklist
    with Content-Type application/json (no Authorization header):
      {"r": "<code>", "item": 1|2|3, "ts": "<ISO-8601>", "lang": "<lang>"}
-   Optional "text" (≤500 chars, item 1 only) is omitted until there is an input.
-   POST only when the item turns green and r is present; otherwise stay local.
+   Item 1 also sends "text" (≤500 chars), a compact machine-friendly string
+   such as "transport=car; plate=1AB2345; eta=16:30; date=2026-12-05".
+   POST only when an item is completed and r is present; otherwise stay local.
    The API accepts Origin https://casitasinc-afk.github.io only (others 403).
    200 = ok. Do not queue or retry 400/403/413 (drop them). For 429, 5xx, or
    a network error, keep the button green, queue the payload, and retry once
    on the next page load (at most one flush per load, no retry loops, deduped
-   per r+item). */
+   per r+item).
+
+   Button 1 opens an inline arrival form instead of turning green immediately.
+   Send validates, stores answers, shows a short summary, and POSTs. Tapping
+   a green button 1 reopens the form to edit and re-send. Airbnb messages are
+   offered as a secondary link and are not opened automatically. */
 var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.app';
 
 (function () {
   'use strict';
   var GUEST_KEY = 'hs-guest-r';
   var STATE_PREFIX = 'hs-checklist';
+  var ARRIVAL_PREFIX = 'hs-arrival';
   var QUEUE_KEY = 'hs-checklist-queue';
   var DROP = { 400: 1, 403: 1, 413: 1 };
 
@@ -41,6 +48,9 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
   function stateKey(r) {
     return r ? STATE_PREFIX + ':' + r : STATE_PREFIX;
   }
+  function arrivalKey(r) {
+    return r ? ARRIVAL_PREFIX + ':' + r : ARRIVAL_PREFIX;
+  }
 
   function loadState(r) {
     try {
@@ -49,9 +59,19 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
       return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
     } catch (e) { return {}; }
   }
-
   function saveState(r, st) {
     storeSet(stateKey(r), JSON.stringify(st));
+  }
+
+  function loadArrival(r) {
+    try {
+      var raw = storeGet(arrivalKey(r));
+      var o = raw ? JSON.parse(raw) : {};
+      return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+    } catch (e) { return {}; }
+  }
+  function saveArrival(r, a) {
+    storeSet(arrivalKey(r), JSON.stringify(a));
   }
 
   function apply(btn, done) {
@@ -65,13 +85,15 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     return base.replace(/\/+$/, '') + '/checklist';
   }
 
-  function payload(r, item, lang) {
-    return {
+  function payload(r, item, lang, text) {
+    var body = {
       r: r,
       item: item,
       ts: new Date().toISOString(),
       lang: lang || ''
     };
+    if (item === 1 && text) body.text = String(text).slice(0, 500);
+    return body;
   }
 
   function queueGet() {
@@ -122,9 +144,9 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     });
   }
 
-  function notifyDone(r, item, lang) {
+  function notifyDone(r, item, lang, text) {
     if (!endpointUrl() || !r) return;
-    var body = payload(r, item, lang);
+    var body = payload(r, item, lang, text);
     postOne(body).then(function (res) {
       if (res.ok || DROP[res.status]) return;
       enqueue(body);
@@ -188,13 +210,155 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     }, true);
   }
 
+  function normTime(v) {
+    if (!v) return '';
+    var p = String(v).split(':');
+    if (p.length < 2) return String(v);
+    return ('0' + p[0]).slice(-2) + ':' + ('0' + p[1]).slice(-2);
+  }
+  function displayPlate(v) {
+    return String(v || '').toUpperCase().replace(/\s+/g, ' ').trim();
+  }
+  function machinePlate(v) {
+    return displayPlate(v).replace(/\s+/g, '');
+  }
+  function arrivalText(a) {
+    var parts = ['transport=' + a.transport];
+    if (a.transport === 'car' && a.plate) parts.push('plate=' + machinePlate(a.plate));
+    if (a.eta) parts.push('eta=' + normTime(a.eta));
+    if (a.date) parts.push('date=' + a.date);
+    return parts.join('; ').slice(0, 500);
+  }
+  function chipLabel(form, transport) {
+    var c = form.querySelector('.hs-chip[data-transport="' + transport + '"]');
+    return c ? c.textContent.replace(/\s+/g, ' ').trim() : transport;
+  }
+  function summary(a, form) {
+    var parts = [chipLabel(form, a.transport)];
+    if (a.transport === 'car' && a.plate) parts.push(displayPlate(a.plate));
+    if (a.eta) parts.push(normTime(a.eta));
+    if (a.date) parts.push(a.date);
+    return parts.join(' · ');
+  }
+
+  function setTransport(form, transport) {
+    form.querySelectorAll('.hs-chip').forEach(function (c) {
+      c.setAttribute('aria-pressed', c.getAttribute('data-transport') === transport ? 'true' : 'false');
+    });
+    var plateWrap = form.querySelector('.hs-arrival-plate');
+    if (plateWrap) plateWrap.hidden = transport !== 'car';
+  }
+
+  function fillForm(form, a) {
+    a = a || {};
+    setTransport(form, a.transport || '');
+    var plate = form.querySelector('[name="plate"]');
+    var eta = form.querySelector('[name="eta"]');
+    var date = form.querySelector('[name="date"]');
+    if (plate) plate.value = displayPlate(a.plate || '');
+    if (eta) eta.value = normTime(a.eta || '');
+    if (date) date.value = a.date || '';
+    var err = form.querySelector('.hs-arrival-err');
+    if (err) { err.hidden = true; err.textContent = ''; }
+  }
+
+  function readForm(form) {
+    var chip = form.querySelector('.hs-chip[aria-pressed="true"]');
+    var plate = form.querySelector('[name="plate"]');
+    var eta = form.querySelector('[name="eta"]');
+    var date = form.querySelector('[name="date"]');
+    return {
+      transport: chip ? chip.getAttribute('data-transport') : '',
+      plate: plate ? displayPlate(plate.value) : '',
+      eta: eta ? normTime(eta.value) : '',
+      date: date ? (date.value || '').trim() : ''
+    };
+  }
+
+  function validate(a, form) {
+    if (!a.transport || !a.eta) return form.getAttribute('data-msg-details') || '';
+    if (a.transport === 'car' && !machinePlate(a.plate)) return form.getAttribute('data-msg-plate') || '';
+    return '';
+  }
+
+  function setFormOpen(form, btn, open) {
+    form.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('is-open', !!open);
+  }
+
+  function initArrival(root, r, lang, st) {
+    var btn = root.querySelector('.hs-check[data-item="1"]');
+    var form = root.querySelector('.hs-arrival');
+    if (!btn || !form) return;
+    var label = btn.querySelector('.hs-check-label');
+    if (label && !label.getAttribute('data-default-label')) {
+      label.setAttribute('data-default-label', label.textContent.replace(/\s+/g, ' ').trim());
+    }
+
+    var saved = loadArrival(r);
+    if (st['1'] && saved.transport && saved.eta) {
+      apply(btn, true);
+      if (label) label.textContent = summary(saved, form);
+    }
+    fillForm(form, saved);
+
+    form.querySelectorAll('.hs-chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        setTransport(form, chip.getAttribute('data-transport'));
+        var err = form.querySelector('.hs-arrival-err');
+        if (err) { err.hidden = true; err.textContent = ''; }
+        if (chip.getAttribute('data-transport') === 'car') {
+          var plate = form.querySelector('[name="plate"]');
+          if (plate) plate.focus();
+        }
+      });
+    });
+
+    var plateInput = form.querySelector('[name="plate"]');
+    if (plateInput) {
+      plateInput.addEventListener('input', function () {
+        var s = this.selectionStart, e = this.selectionEnd, v = this.value.toUpperCase();
+        this.value = v;
+        try { this.setSelectionRange(s, e); } catch (err) {}
+      });
+    }
+
+    btn.addEventListener('click', function () {
+      var open = form.hidden;
+      setFormOpen(form, btn, open);
+      if (open) fillForm(form, loadArrival(r));
+    });
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var a = readForm(form);
+      var err = form.querySelector('.hs-arrival-err');
+      var msg = validate(a, form);
+      if (msg) {
+        if (err) { err.hidden = false; err.textContent = msg; }
+        return;
+      }
+      if (err) { err.hidden = true; err.textContent = ''; }
+      saveArrival(r, a);
+      st['1'] = true;
+      saveState(r, st);
+      apply(btn, true);
+      if (label) label.textContent = summary(a, form);
+      setFormOpen(form, btn, false);
+      notifyDone(r, 1, lang, arrivalText(a));
+    });
+  }
+
   function initChecklist(r) {
     var root = document.querySelector('.hs-checklist');
     if (!root) return;
     var lang = root.getAttribute('data-lang') || document.documentElement.lang || '';
     var st = loadState(r);
+    initArrival(root, r, lang, st);
     root.querySelectorAll('.hs-check').forEach(function (btn) {
       var item = btn.getAttribute('data-item');
+      if (item === '1') return;
       apply(btn, !!st[item]);
       btn.addEventListener('click', function () {
         var done = btn.getAttribute('aria-pressed') !== 'true';
@@ -203,16 +367,8 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
         saveState(r, st);
         var n = parseInt(item, 10);
         if (isNaN(n)) n = item;
-        if (done) {
-          var url = btn.getAttribute('data-open');
-          if (url) {
-            var w = window.open(url, '_blank', 'noopener,noreferrer');
-            if (w) w.opener = null;
-          }
-          notifyDone(r, n, lang);
-        } else if (r) {
-          dropQueued(r, n);
-        }
+        if (done) notifyDone(r, n, lang);
+        else if (r) dropQueued(r, n);
       });
     });
   }
