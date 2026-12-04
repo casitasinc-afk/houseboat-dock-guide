@@ -3,22 +3,24 @@
    Stores ?r=<code> in localStorage (hs-guest-r) on every page, including the
    language chooser, and keeps it on same-origin language-switch links.
 
-   CHECKLIST_ENDPOINT: base URL (no path). Leave empty until the App Airbnb
-   Calendar bot provides one. When set, turning an item green POSTs JSON to
-   <base>/checklist with Content-Type application/json:
+   CHECKLIST_ENDPOINT: base URL (no path). POSTs JSON to <base>/checklist
+   with Content-Type application/json (no Authorization header):
      {"r": "<code>", "item": 1|2|3, "ts": "<ISO-8601>", "lang": "<lang>"}
-   Optional "text" (≤500 chars, item 1 only) is omitted for now.
+   Optional "text" (≤500 chars, item 1 only) is omitted until there is an input.
    POST only when the item turns green and r is present; otherwise stay local.
-   A failed POST (non-200 or network) leaves the button green and queues the
-   payload in localStorage, retried on the next page load. CORS is open for
-   https://casitasinc-afk.github.io, so this is a normal CORS fetch. */
-var CHECKLIST_ENDPOINT = '';
+   The API accepts Origin https://casitasinc-afk.github.io only (others 403).
+   200 = ok. Do not queue or retry 400/403/413 (drop them). For 429, 5xx, or
+   a network error, keep the button green, queue the payload, and retry once
+   on the next page load (at most one flush per load, no retry loops, deduped
+   per r+item). */
+var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.app';
 
 (function () {
   'use strict';
   var GUEST_KEY = 'hs-guest-r';
   var STATE_PREFIX = 'hs-checklist';
   var QUEUE_KEY = 'hs-checklist-queue';
+  var DROP = { 400: 1, 403: 1, 413: 1 };
 
   function storeGet(k) {
     try { return localStorage.getItem(k); } catch (e) { return null; }
@@ -80,8 +82,23 @@ var CHECKLIST_ENDPOINT = '';
   }
   function queueSet(q) { storeSet(QUEUE_KEY, JSON.stringify(q)); }
 
+  function itemKey(p) {
+    return String((p && p.r) || '') + ':' + String((p && p.item) || '');
+  }
+
+  function dedupeQueue(q) {
+    var seen = {}, out = [];
+    (q || []).forEach(function (p) {
+      if (!p || p.item == null) return;
+      var k = itemKey(p);
+      if (seen[k] != null) out[seen[k]] = p;
+      else { seen[k] = out.length; out.push(p); }
+    });
+    return out;
+  }
+
   function enqueue(body) {
-    var q = queueGet();
+    var q = dedupeQueue(queueGet()).filter(function (p) { return itemKey(p) !== itemKey(body); });
     q.push(body);
     queueSet(q);
   }
@@ -94,36 +111,44 @@ var CHECKLIST_ENDPOINT = '';
 
   function postOne(body) {
     var url = endpointUrl();
-    if (!url) return Promise.resolve(false);
+    if (!url) return Promise.resolve({ status: 0, ok: false });
     return fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       keepalive: true
-    }).then(function (res) { return res.status === 200; });
+    }).then(function (res) {
+      return { status: res.status, ok: res.status === 200 };
+    });
   }
 
   function notifyDone(r, item, lang) {
     if (!endpointUrl() || !r) return;
     var body = payload(r, item, lang);
-    postOne(body).then(function (ok) {
-      if (!ok) enqueue(body);
+    postOne(body).then(function (res) {
+      if (res.ok || DROP[res.status]) return;
+      enqueue(body);
     }).catch(function () { enqueue(body); });
   }
 
+  // One flush per page load: try each unique queued item at most once.
+  // Drop 200/400/403/413; on 429, 5xx, or network error stop and leave the rest queued.
   function flushQueue() {
     if (!endpointUrl()) return;
-    var q = queueGet();
+    var q = dedupeQueue(queueGet());
+    queueSet(q);
     if (!q.length) return;
     var next = function () {
       if (!q.length) { queueSet(q); return; }
-      postOne(q[0]).then(function (ok) {
-        if (ok) {
+      postOne(q[0]).then(function (res) {
+        if (res.ok || DROP[res.status]) {
           q.shift();
           queueSet(q);
           next();
+        } else {
+          queueSet(q);
         }
-      }).catch(function () {});
+      }).catch(function () { queueSet(q); });
     };
     next();
   }
