@@ -10,7 +10,7 @@
 
    CHECKLIST_ENDPOINT: base URL (no path). POSTs JSON to <base>/checklist
    with Content-Type application/json (no Authorization header):
-     {"r": "<code>", "item": 1|2|3, "ts": "<ISO-8601>", "lang": "<lang>"}
+     {"r": "<code>", "item": 1|2|3|4, "ts": "<ISO-8601>", "lang": "<lang>"}
    Item 1 also sends "text" (≤500 chars), a compact machine-friendly string
    such as "transport=car; plate=1AB2345; eta=16:30".
    POST when an item is completed and a guest id is known. A full r sends
@@ -826,13 +826,14 @@ var CHECKLIST_R4_ENABLED = true;
   }
 
   // Box 4: toilet instructions. Opens inline; the "I have read" button turns the box green.
-  // Local only: the checklist API is never called for item 4.
+  // Item 4 is POSTed like items 2/3 when a guest id is known (t90u); no text.
   function initToilet(root, st) {
     var btn = root.querySelector('.hs-check[data-item="4"]');
     var panel = root.querySelector('.hs-toilet');
     if (!btn || !panel) return;
     var opener = btn.querySelector('.hs-check-open') || btn;
     var read = panel.querySelector('.hs-toilet-read');
+    var lang = root.getAttribute('data-lang') || document.documentElement.lang || '';
     apply(btn, !!st['4']);
     opener.addEventListener('click', function () {
       var open = panel.hidden;
@@ -844,6 +845,7 @@ var CHECKLIST_R4_ENABLED = true;
       read.addEventListener('click', function () {
         st['4'] = true;
         saveState(currentR, st);
+        notifyDone(currentR, 4, lang);
         apply(btn, true);
         panel.hidden = true;
         opener.setAttribute('aria-expanded', 'false');
