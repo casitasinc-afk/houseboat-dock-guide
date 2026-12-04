@@ -24,6 +24,13 @@
    on the next page load (at most one flush per load, no retry loops, deduped
    per r+item).
 
+   t455u code check: while the guest types a code in the arrival form (last 4, or the full HM code), the guide POSTs it to
+   <base>/validate ({"r":"HM..."} or {"r4":"AB12"}); the API answers {"status":"ok|unknown|ambiguous|unavailable"} and
+   knows only salted hashes (no codes are published here). ok -> green check; unknown / ambiguous -> a friendly message
+   in the page language (data-msg-code-* on the form); unavailable / network error / 429 -> nothing is shown. A bad code
+   never blocks sending: the first tap of Send only warns, the second tap sends as before. A full ?r= that the API does
+   not know also shows the warning and the code field.
+
    Button 1 opens an inline arrival form instead of turning green immediately.
    Send validates, stores answers, shows a short summary, and POSTs. Tapping
    a green button 1 reopens the form to edit and re-send. Airbnb messages are
@@ -49,6 +56,7 @@ var CHECKLIST_R4_ENABLED = true;
 
   var currentR = '';
   var currentR4 = '';
+  var rBad = false; // the stored / ?r= full code is not a current houseboat stay (API said unknown)
 
   function queryR(search) {
     try {
@@ -282,6 +290,52 @@ var CHECKLIST_R4_ENABLED = true;
     });
   }
 
+
+  function validateUrl() {
+    var base = (typeof CHECKLIST_ENDPOINT === 'string' ? CHECKLIST_ENDPOINT : '').trim();
+    return base ? base.replace(/\/+$/, '') + '/validate' : '';
+  }
+
+  var validateCache = {};
+  // Resolves to 'ok' | 'unknown' | 'ambiguous' | 'unavailable' (never rejects). 'unavailable' is not cached.
+  function checkCode(kind, value) {
+    var url = validateUrl();
+    if (!url || (kind !== 'r' && kind !== 'r4') || typeof fetch !== 'function') return Promise.resolve('unavailable');
+    var key = kind + ':' + value;
+    if (validateCache[key]) return validateCache[key];
+    var body = {};
+    body[kind] = value;
+    var p = fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.status === 200 ? res.json() : {};
+    }).then(function (j) {
+      var st = j && j.status;
+      return (st === 'ok' || st === 'unknown' || st === 'ambiguous') ? st : 'unavailable';
+    }).catch(function () { return 'unavailable'; });
+    validateCache[key] = p;
+    p.then(function (st) { if (st === 'unavailable') delete validateCache[key]; });
+    return p;
+  }
+
+  // What the guest typed: up to 10 letters/digits. kind 'r' = a full HM code, 'r4' = the last 4, '' = anything else.
+  function parseCodeInput(raw) {
+    var v = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    var kind = '';
+    if (v.length === 10 && /^HM[A-Z0-9]{8}$/.test(v)) kind = 'r';
+    else if (v.length === 4) kind = 'r4';
+    return { v: v, kind: kind };
+  }
+
+  function pastedCode(clip) {
+    var up = String(clip || '').toUpperCase();
+    var m = /HM[A-Z0-9]{8}/.exec(up.replace(/[\s-]+/g, ''));
+    if (m) return m[0];
+    return up.replace(/[^A-Z0-9]/g, '').slice(-4);
+  }
+
   function notifyDone(r, item, lang, text) {
     if (!endpointUrl()) return;
     if (r) {
@@ -409,7 +463,7 @@ var CHECKLIST_R4_ENABLED = true;
   function showBookingField(form, r) {
     var wrap = form.querySelector('.hs-arrival-booking');
     if (!wrap) return;
-    wrap.hidden = !!r;
+    wrap.hidden = !!r && !rBad;
     var input = form.querySelector('[name="r4"], [name="booking"], #hs-booking');
     if (input && !r) input.value = currentR4 || '';
   }
@@ -467,24 +521,77 @@ var CHECKLIST_R4_ENABLED = true;
     showBookingField(form, currentR);
 
     var bookingInput = form.querySelector('[name="r4"], [name="booking"], #hs-booking');
-    if (bookingInput) {
-      var syncR4Field = function (raw) {
-        var next = normR4(raw);
-        bookingInput.value = next;
-        if (isValidR4(next)) adoptR4(next);
-        else clearR4();
-        return next;
-      };
-      bookingInput.addEventListener('input', function () {
-        syncR4Field(this.value);
+    var codeMsg = form.querySelector('.hs-code-msg');
+    var codeOk = form.querySelector('.hs-code-ok');
+    var codeSeq = 0;
+    var codeShown = { v: '', status: '' }; // last result shown, for the submit warning
+    var warnedFor = null; // value the first Send tap already warned about
+
+    function codeText(status) {
+      if (status === 'unknown') return form.getAttribute('data-msg-code-unknown') || '';
+      if (status === 'ambiguous') return form.getAttribute('data-msg-code-ambiguous') || '';
+      return '';
+    }
+    function showCode(status, v) {
+      codeShown = { v: v || '', status: status || '' };
+      var text = codeText(status);
+      if (codeOk) codeOk.hidden = status !== 'ok';
+      if (codeMsg) {
+        codeMsg.hidden = !text;
+        codeMsg.textContent = text;
+      }
+    }
+    // final=true (blur / submit): a value that is neither 4 nor a full 10-character code is reported as unknown.
+    function evalCode(final) {
+      if (!bookingInput) return;
+      var p = parseCodeInput(bookingInput.value);
+      var my = ++codeSeq;
+      if (!p.v) { showCode('', ''); return; }
+      if (!p.kind) {
+        var bad = p.v.length === 10 || (final && p.v.length > 4);
+        showCode(bad ? 'unknown' : '', p.v);
+        return;
+      }
+      showCode('', p.v);
+      checkCode(p.kind, p.v).then(function (st) {
+        if (my !== codeSeq) return;
+        showCode(st === 'unavailable' ? '' : st, p.v);
       });
+    }
+    function syncCodeField(raw) {
+      var p = parseCodeInput(raw);
+      bookingInput.value = p.v;
+      if (p.kind === 'r4') adoptR4(p.v);
+      else clearR4();
+      warnedFor = null;
+      var err = form.querySelector('.hs-arrival-err');
+      if (err && err.getAttribute('data-code-warn')) { err.hidden = true; err.textContent = ''; err.removeAttribute('data-code-warn'); }
+      evalCode(false);
+      return p.v;
+    }
+
+    if (bookingInput) {
+      bookingInput.addEventListener('input', function () {
+        syncCodeField(this.value);
+      });
+      bookingInput.addEventListener('blur', function () { evalCode(true); });
       bookingInput.addEventListener('paste', function (ev) {
         ev.preventDefault();
         var clip = '';
         try { clip = (ev.clipboardData || window.clipboardData).getData('text') || ''; } catch (e) {}
-        var alnum = String(clip).toUpperCase().replace(/[^A-Z0-9]/g, '');
-        syncR4Field(alnum.slice(-4));
+        syncCodeField(pastedCode(clip));
       });
+      // Show the verdict for a code we already hold (stored last 4, or a full ?r= the API does not know).
+      if (currentR) {
+        checkCode('r', currentR).then(function (st) {
+          if (st !== 'unknown') return;
+          rBad = true;
+          showBookingField(form, currentR);
+          showCode('unknown', currentR);
+        });
+      } else if (isValidR4(currentR4)) {
+        evalCode(false);
+      }
     }
 
     form.querySelectorAll('.hs-chip').forEach(function (chip) {
@@ -511,7 +618,7 @@ var CHECKLIST_R4_ENABLED = true;
     btn.addEventListener('click', function () {
       var open = form.hidden;
       setFormOpen(form, btn, open);
-      if (open) fillForm(form, loadArrival(currentR));
+      if (open) { fillForm(form, loadArrival(currentR)); if (bookingInput && !currentR) evalCode(false); }
     });
 
     form.addEventListener('submit', function (ev) {
@@ -523,11 +630,43 @@ var CHECKLIST_R4_ENABLED = true;
         if (err) { err.hidden = false; err.textContent = msg; }
         return;
       }
-      if (err) { err.hidden = true; err.textContent = ''; }
+      if (err) { err.hidden = true; err.textContent = ''; err.removeAttribute('data-code-warn'); }
       if (bookingInput) {
-        var code = normR4(bookingInput.value);
-        if (isValidR4(code)) adoptR4(code);
-        else clearR4();
+        var wrapEl = form.querySelector('.hs-arrival-booking');
+        var shown = wrapEl && !wrapEl.hidden;
+        var typed = parseCodeInput(bookingInput.value);
+        if (shown && typed.v) {
+          // Warn once (first Send tap) about a code the API does not know; the second tap sends as before.
+          var bad = !typed.kind || (codeShown.v === typed.v && (codeShown.status === 'unknown' || codeShown.status === 'ambiguous'));
+          if (bad && warnedFor !== typed.v) {
+            warnedFor = typed.v;
+            if (!typed.kind) showCode('unknown', typed.v);
+            if (err) {
+              err.hidden = false;
+              err.setAttribute('data-code-warn', '1');
+              err.textContent = form.getAttribute('data-msg-code-anyway') || '';
+            }
+            try { bookingInput.focus(); } catch (e) {}
+            return;
+          }
+          if (typed.kind === 'r') {
+            adoptGuestId(typed.v);
+            rBad = false;
+          } else if (typed.kind === 'r4') {
+            if (rBad && currentR) {
+              currentR = '';
+              try { localStorage.removeItem(GUEST_KEY); } catch (e) {}
+              try { document.documentElement.removeAttribute('data-hs-r'); } catch (e) {}
+              rBad = false;
+            }
+            adoptR4(typed.v);
+          } else {
+            clearR4();
+          }
+        } else if (!currentR) {
+          if (isValidR4(typed.v)) adoptR4(typed.v);
+          else clearR4();
+        }
       }
       var id = currentR;
       saveArrival(id, a);
