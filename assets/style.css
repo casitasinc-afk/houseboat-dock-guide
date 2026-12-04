@@ -389,3 +389,16 @@ body.welcome-page .welcome-go:hover,body.welcome-page .welcome-go:focus{color:#f
   .welcome-ico svg{width:60px;height:46px}
   body.welcome-page .welcome-go{min-height:64px;font-size:24pt;padding:14px 16px}
 }
+
+/* Start here button grid (unlocked after the 3 boxes) */
+.hs-ico-i{flex:0 0 auto;font-size:18pt;line-height:1}
+.hs-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 20px}
+.hs-btn{background:var(--c);border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.45);color:#fff;text-shadow:none}
+.hs-btn summary,.hs-btn-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:96px;padding:12px 8px;text-align:center;font-weight:700;font-size:13pt;line-height:1.25;cursor:pointer;list-style:none;color:#fff;text-decoration:none;text-shadow:none}
+.hs-btn summary::-webkit-details-marker{display:none}
+.hs-btn-ico{font-size:28pt;line-height:1}
+.hs-btn[open]{grid-column:1/-1}
+.hs-btn[open] summary{min-height:56px;flex-direction:row}
+.hs-btn-body{padding:4px 14px 14px;background:rgba(0,0,0,.28);border-radius:0 0 14px 14px;text-shadow:var(--body-shadow)}
+.hs-btn-link:hover,.hs-btn-link:focus{color:#fff;filter:brightness(1.1)}
+.hs-enjoy{grid-column:1/-1;font-size:18pt;font-weight:700;margin:6px 0 0}
