@@ -7,7 +7,7 @@
    with Content-Type application/json (no Authorization header):
      {"r": "<code>", "item": 1|2|3, "ts": "<ISO-8601>", "lang": "<lang>"}
    Item 1 also sends "text" (≤500 chars), a compact machine-friendly string
-   such as "transport=car; plate=1AB2345; eta=16:30; date=2026-12-05".
+   such as "transport=car; plate=1AB2345; eta=16:30".
    POST only when an item is completed and r is present; otherwise stay local.
    The API accepts Origin https://casitasinc-afk.github.io only (others 403).
    200 = ok. Do not queue or retry 400/403/413 (drop them). For 429, 5xx, or
@@ -67,11 +67,17 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     try {
       var raw = storeGet(arrivalKey(r));
       var o = raw ? JSON.parse(raw) : {};
-      return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+      if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
+      delete o.date; // reservation already has the date
+      return o;
     } catch (e) { return {}; }
   }
   function saveArrival(r, a) {
-    storeSet(arrivalKey(r), JSON.stringify(a));
+    storeSet(arrivalKey(r), JSON.stringify({
+      transport: a.transport || '',
+      plate: a.plate || '',
+      eta: a.eta || ''
+    }));
   }
 
   function apply(btn, done) {
@@ -226,7 +232,6 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     var parts = ['transport=' + a.transport];
     if (a.transport === 'car' && a.plate) parts.push('plate=' + machinePlate(a.plate));
     if (a.eta) parts.push('eta=' + normTime(a.eta));
-    if (a.date) parts.push('date=' + a.date);
     return parts.join('; ').slice(0, 500);
   }
   function chipLabel(form, transport) {
@@ -237,7 +242,6 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     var parts = [chipLabel(form, a.transport)];
     if (a.transport === 'car' && a.plate) parts.push(displayPlate(a.plate));
     if (a.eta) parts.push(normTime(a.eta));
-    if (a.date) parts.push(a.date);
     return parts.join(' · ');
   }
 
@@ -254,10 +258,8 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     setTransport(form, a.transport || '');
     var plate = form.querySelector('[name="plate"]');
     var eta = form.querySelector('[name="eta"]');
-    var date = form.querySelector('[name="date"]');
     if (plate) plate.value = displayPlate(a.plate || '');
     if (eta) eta.value = normTime(a.eta || '');
-    if (date) date.value = a.date || '';
     var err = form.querySelector('.hs-arrival-err');
     if (err) { err.hidden = true; err.textContent = ''; }
   }
@@ -266,12 +268,10 @@ var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.a
     var chip = form.querySelector('.hs-chip[aria-pressed="true"]');
     var plate = form.querySelector('[name="plate"]');
     var eta = form.querySelector('[name="eta"]');
-    var date = form.querySelector('[name="date"]');
     return {
       transport: chip ? chip.getAttribute('data-transport') : '',
       plate: plate ? displayPlate(plate.value) : '',
-      eta: eta ? normTime(eta.value) : '',
-      date: date ? (date.value || '').trim() : ''
+      eta: eta ? normTime(eta.value) : ''
     };
   }
 

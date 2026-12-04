@@ -171,8 +171,7 @@ main mark.hs-hit{box-shadow:0 0 0 2px #ffd54a}
 .hs-arrival-field{margin-top:12px}
 .hs-arrival-field label{display:block;font-weight:700;font-size:12pt;margin:0 0 6px;color:#fff;text-shadow:none}
 .hs-arrival input[type=text],
-.hs-arrival input[type=time],
-.hs-arrival input[type=date]{width:100%;min-height:48px;font:inherit;font-size:14pt;font-weight:400;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:8px 12px;text-shadow:none;outline:none;color-scheme:dark;-webkit-appearance:none;appearance:none}
+.hs-arrival input[type=time]{width:100%;min-height:48px;font:inherit;font-size:14pt;font-weight:400;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:8px 12px;text-shadow:none;outline:none;color-scheme:dark;-webkit-appearance:none;appearance:none}
 .hs-arrival input[type=text]{text-transform:uppercase;letter-spacing:.04em}
 .hs-arrival input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(73,170,212,.45)}
 .hs-arrival-err{margin:12px 0 0;padding:8px 10px;border-radius:10px;background:#b71c1c;color:#fff;font-weight:700;font-size:12pt;text-shadow:none}
