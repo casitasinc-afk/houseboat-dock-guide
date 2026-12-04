@@ -672,6 +672,51 @@ var CHECKLIST_R4_ENABLED = true;
     }
   }
 
+
+  function isEmbedPage() {
+    return !!(document.body && document.body.classList.contains('hs-embed'));
+  }
+
+  function closeParkingLightbox() {
+    var box = document.getElementById('hs-lightbox');
+    if (box) box.setAttribute('hidden', '');
+    try { document.body.style.overflow = ''; } catch (e) {}
+  }
+
+  function openParkingLightbox(src, alt) {
+    var box = document.getElementById('hs-lightbox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'hs-lightbox';
+      box.className = 'hs-lightbox';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.innerHTML = '<img alt="">';
+      box.addEventListener('click', function () { closeParkingLightbox(); });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') closeParkingLightbox();
+      });
+      document.body.appendChild(box);
+    }
+    var img = box.querySelector('img');
+    if (img) { img.src = src; img.alt = alt || ''; }
+    box.removeAttribute('hidden');
+    try { document.body.style.overflow = 'hidden'; } catch (e) {}
+  }
+
+  function bindParkingThumbs() {
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a.hs-park-thumb');
+      if (!a) return;
+      if (isEmbedPage()) return;
+      var href = a.getAttribute('href');
+      if (!href) return;
+      e.preventDefault();
+      var img = a.querySelector('img');
+      openParkingLightbox(href, img ? img.getAttribute('alt') : '');
+    });
+  }
+
   function init() {
     var r = guestId();
     if (r) {
@@ -680,6 +725,7 @@ var CHECKLIST_R4_ENABLED = true;
     keepROnLinks(r);
     watchLinks(r);
     bindRootLangSwitch(r);
+    bindParkingThumbs();
     flushQueue();
     initChecklist(currentR);
   }
