@@ -12,7 +12,7 @@ html,body{margin:0;min-height:100%;min-height:100vh}
 /* Dominant published body size is 14pt (editor span override of the 11pt theme). */
 body{font-family:var(--font);color:var(--ink);background:transparent;font-size:14pt;font-weight:400;line-height:1.6667;text-shadow:var(--body-shadow)}
 /* Full-viewport wallpaper + a light uniform dark tint (not a panel) so white text stays readable on both the bright sky and the darker river. */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:#1a3a4d;background-image:linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.18)),url('header.jpg');background-size:cover,cover;background-position:center center,center center;background-repeat:no-repeat}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:#1a3a4d;background-image:linear-gradient(rgba(0,0,0,.30),rgba(0,0,0,.38)),url('header.jpg');background-size:cover,cover;background-position:center center,center center;background-repeat:no-repeat}
 a{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;font-weight:inherit}
 a:hover,a:focus{color:var(--accent-hover)}
 .hero{position:relative;min-height:0;background:none;display:flex;flex-direction:column;justify-content:space-between}
