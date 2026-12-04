@@ -162,6 +162,9 @@ main mark.hs-hit{box-shadow:0 0 0 2px #ffd54a}
 .hs-check-num{flex:0 0 auto;width:1.6em;display:flex;align-items:center;justify-content:center;font-size:22pt;font-weight:700;line-height:1;text-shadow:none}
 .hs-check-label{flex:1 1 auto;min-width:0;text-shadow:none;overflow-wrap:anywhere}
 .hs-check-open{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:12px;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:start;cursor:pointer;text-shadow:none;-webkit-appearance:none;appearance:none}
+.hs-check-mark{flex:0 0 auto;margin-inline-start:auto;width:1.25em;font-size:22pt;line-height:1;font-weight:700;opacity:0;text-shadow:none}
+.hs-check-mark::before{content:"\2713"}
+.hs-check.is-done .hs-check-mark{opacity:1}
 .hs-check-open:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .hs-unlock-hint{margin:6px 0 8px;font-size:12.5pt;font-weight:700;line-height:1.35;color:#fff;text-shadow:none}
 .hs-unlock-hint[hidden]{display:none}
