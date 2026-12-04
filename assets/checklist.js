@@ -24,12 +24,16 @@
    on the next page load (at most one flush per load, no retry loops, deduped
    per r+item).
 
-   t455u code check: while the guest types a code in the arrival form (last 4, or the full HM code), the guide POSTs it to
-   <base>/validate ({"r":"HM..."} or {"r4":"AB12"}); the API answers {"status":"ok|unknown|ambiguous|unavailable"} and
-   knows only salted hashes (no codes are published here). ok -> green check; unknown / ambiguous -> a friendly message
-   in the page language (data-msg-code-* on the form); unavailable / network error / 429 -> nothing is shown. A bad code
-   never blocks sending: the first tap of Send only warns, the second tap sends as before. A full ?r= that the API does
-   not know also shows the warning and the code field.
+   t455u / t456u code check: while the guest types a code in the arrival form (last 4, or the full HM code), the guide
+   POSTs it to <base>/validate ({"r":"HM..."} or {"r4":"AB12"}, plus "did": a random id in localStorage, hs-guest-did).
+   The API answers {"status":"ok|unknown|ambiguous|unavailable|limited"} and knows only salted hashes (no codes are
+   published here). A check is sent only when the value looks complete (4 chars or HM+8), and last-4 input is debounced
+   so typing a full code does not also spend a try on the first 4 characters. ok -> green check (and does not count as a
+   try). unknown / ambiguous -> a friendly message in the page language (data-msg-code-* on the form). limited (5 unique
+   misses, then a 15-minute cooldown) -> data-msg-code-limited. unavailable / network error -> nothing is shown. The same
+   string is not re-checked. A bad code never blocks sending: the first tap of Send only warns, the second tap sends as
+   before, including when the API has returned limited. A full ?r= that the API does not know also shows the warning and
+   the code field.
 
    Button 1 opens an inline arrival form instead of turning green immediately.
    Send validates, stores answers, shows a short summary, and POSTs. Tapping
@@ -296,27 +300,45 @@ var CHECKLIST_R4_ENABLED = true;
     return base ? base.replace(/\/+$/, '') + '/validate' : '';
   }
 
+  var DID_KEY = 'hs-guest-did';
+  function deviceId() {
+    var v = storeGet(DID_KEY) || '';
+    if (/^[A-Za-z0-9_-]{16,64}$/.test(v)) return v;
+    var bytes = new Uint8Array(16);
+    try { crypto.getRandomValues(bytes); } catch (e) {
+      for (var i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    v = Array.prototype.map.call(bytes, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    storeSet(DID_KEY, v);
+    return v;
+  }
+
   var validateCache = {};
-  // Resolves to 'ok' | 'unknown' | 'ambiguous' | 'unavailable' (never rejects). 'unavailable' is not cached.
+  // Resolves to 'ok' | 'unknown' | 'ambiguous' | 'limited' | 'unavailable' (never rejects).
+  // limited / unavailable are not cached, so a later try after the cooldown can go through.
   function checkCode(kind, value) {
     var url = validateUrl();
     if (!url || (kind !== 'r' && kind !== 'r4') || typeof fetch !== 'function') return Promise.resolve('unavailable');
     var key = kind + ':' + value;
     if (validateCache[key]) return validateCache[key];
-    var body = {};
+    var body = { did: deviceId() };
     body[kind] = value;
     var p = fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     }).then(function (res) {
-      return res.status === 200 ? res.json() : {};
-    }).then(function (j) {
-      var st = j && j.status;
-      return (st === 'ok' || st === 'unknown' || st === 'ambiguous') ? st : 'unavailable';
+      return res.json().then(function (j) { return { status: res.status, j: j || {} }; }).catch(function () {
+        return { status: res.status, j: {} };
+      });
+    }).then(function (x) {
+      var st = x.j && x.j.status;
+      if (st === 'ok' || st === 'unknown' || st === 'ambiguous' || st === 'limited') return st;
+      if (x.status === 429) return 'limited';
+      return 'unavailable';
     }).catch(function () { return 'unavailable'; });
     validateCache[key] = p;
-    p.then(function (st) { if (st === 'unavailable') delete validateCache[key]; });
+    p.then(function (st) { if (st === 'unavailable' || st === 'limited') delete validateCache[key]; });
     return p;
   }
 
@@ -526,10 +548,12 @@ var CHECKLIST_R4_ENABLED = true;
     var codeSeq = 0;
     var codeShown = { v: '', status: '' }; // last result shown, for the submit warning
     var warnedFor = null; // value the first Send tap already warned about
+    var codeTimer = 0;
 
     function codeText(status) {
       if (status === 'unknown') return form.getAttribute('data-msg-code-unknown') || '';
       if (status === 'ambiguous') return form.getAttribute('data-msg-code-ambiguous') || '';
+      if (status === 'limited') return form.getAttribute('data-msg-code-limited') || '';
       return '';
     }
     function showCode(status, v) {
@@ -541,9 +565,11 @@ var CHECKLIST_R4_ENABLED = true;
         codeMsg.textContent = text;
       }
     }
-    // final=true (blur / submit): a value that is neither 4 nor a full 10-character code is reported as unknown.
+    // final=true (blur / paste / debounce fired): check now if the value is complete.
+    // Last-4 is debounced (~600ms) so typing a full HM code does not also spend a try on the first 4 characters.
     function evalCode(final) {
       if (!bookingInput) return;
+      if (codeTimer) { clearTimeout(codeTimer); codeTimer = 0; }
       var p = parseCodeInput(bookingInput.value);
       var my = ++codeSeq;
       if (!p.v) { showCode('', ''); return; }
@@ -552,9 +578,17 @@ var CHECKLIST_R4_ENABLED = true;
         showCode(bad ? 'unknown' : '', p.v);
         return;
       }
+      if (!final && p.kind === 'r4') {
+        showCode('', p.v);
+        codeTimer = setTimeout(function () { evalCode(true); }, 600);
+        return;
+      }
       showCode('', p.v);
       checkCode(p.kind, p.v).then(function (st) {
-        if (my !== codeSeq) return;
+        if (my !== codeSeq && p.kind !== 'r') return;
+        // A later keystroke can bump codeSeq; still show the result if the field still holds this complete value.
+        var now = parseCodeInput(bookingInput.value);
+        if (now.v !== p.v) return;
         showCode(st === 'unavailable' ? '' : st, p.v);
       });
     }
