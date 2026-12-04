@@ -630,9 +630,17 @@ var CHECKLIST_R4_ENABLED = true;
     try { document.documentElement.lang = lang; } catch (e) {}
     var sel = document.getElementById('hs-need-lang');
     if (sel && sel.value !== lang) sel.value = lang;
-    document.querySelectorAll('a.lc[data-lang]').forEach(function (a) {
-      a.classList.toggle('sug', a.getAttribute('data-lang') === lang);
-    });
+    var opt = sel && sel.options[sel.selectedIndex];
+    var lab = document.querySelector('label[for="hs-need-lang"]');
+    if (lab && opt && opt.getAttribute('data-lang-label')) {
+      lab.textContent = opt.getAttribute('data-lang-label');
+    }
+    try { document.documentElement.dir = (lang === 'ar' || lang === 'he') ? 'rtl' : 'ltr'; } catch (e) {}
+    var btn = document.getElementById('hs-open-guide');
+    if (btn) {
+      btn.setAttribute('href', lang + '/start-here/');
+      if (opt && opt.getAttribute('data-open')) btn.textContent = opt.getAttribute('data-open');
+    }
     return true;
   }
 
@@ -662,9 +670,6 @@ var CHECKLIST_R4_ENABLED = true;
     if (sel) {
       sel.addEventListener('change', function () { show(sel.value); });
     }
-    document.querySelectorAll('a.lc[data-lang]').forEach(function (a) {
-      a.addEventListener('pointerdown', function () { show(a.getAttribute('data-lang')); });
-    });
   }
 
   function init() {

@@ -189,19 +189,23 @@ main mark.hs-hit{box-shadow:0 0 0 2px #ffd54a}
 }
 
 
-/* Guest checklist on the language chooser: sits under the language heading,
-   above the cards, so it is visible on a phone without scrolling far. */
+/* Root chooser: one compact language dropdown and one large Open the guide button,
+   then the checklist. No language tile grid. */
 .chooser h1{margin-top:16px;margin-bottom:8px}
-.chooser .hs-need-lang{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 0 14px;color:#fff;font-size:12pt;font-weight:400;text-shadow:none}
+.chooser .hs-need-lang{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0 12px;color:#fff;font-size:12pt;font-weight:400;text-shadow:none}
 .chooser .hs-need-lang label{font-weight:700}
 .chooser .hs-need-lang select{font-family:var(--font);font-size:12pt;font-weight:400;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:#1a2834;color:#fff;text-shadow:none;max-width:70vw;min-height:40px}
-.chooser .hs-need-block{margin:0 0 22px;max-width:600px}
+.chooser .hs-open-wrap{display:flex;justify-content:center;margin:0 0 18px}
+.chooser .hs-open-guide{display:block;width:100%;max-width:600px;box-sizing:border-box;text-align:center;background:#1e6c93;color:#fff;padding:16px 20px;border-radius:14px;font-family:var(--font);font-size:18pt;font-weight:700;letter-spacing:.02em;line-height:1.25;text-decoration:none;text-shadow:none;border:1px solid rgba(255,255,255,.4);box-shadow:0 2px 12px rgba(0,0,0,.45);min-height:52px}
+.chooser .hs-open-guide:hover,.chooser .hs-open-guide:focus{color:#fff;background:#2a7eaa}
+.chooser .hs-need-block{margin:0 auto 22px;max-width:600px}
 .chooser .hs-need-block > p.c{margin-top:.45em;margin-bottom:.4em}
 .chooser-page .hero.big{min-height:0;padding-top:12px}
 @media(max-width:480px){
   .chooser-page .hero.big{min-height:0;padding-top:8px}
   .chooser{padding-top:8px;margin-top:8px}
   .chooser h1{margin-top:8px;font-size:22pt}
+  .chooser .hs-open-guide{font-size:16pt;padding:14px 16px}
 }
 
 
