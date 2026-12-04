@@ -215,7 +215,7 @@ var CHECKLIST_R4_ENABLED = true;
 
   function allTicked(root) {
     if (!root) return false;
-    for (var i = 1; i <= 3; i++) {
+    for (var i = 1; i <= 4; i++) {
       var tick = root.querySelector('.hs-tick[data-item="' + i + '"]');
       var btn = root.querySelector('.hs-check[data-item="' + i + '"]');
       var on = tick ? tick.checked : (btn && btn.getAttribute('aria-pressed') === 'true');
@@ -805,7 +805,7 @@ var CHECKLIST_R4_ENABLED = true;
     // Items 2/3 without a surviving checkbox still toggle from the row (older HTML).
     root.querySelectorAll('.hs-check').forEach(function (btn) {
       var item = btn.getAttribute('data-item');
-      if (item === '1') return;
+      if (item === '1' || item === '4') return;
       if (btn.querySelector('.hs-tick')) return;
       apply(btn, !!st[item]);
       btn.addEventListener('click', function () {
@@ -821,7 +821,36 @@ var CHECKLIST_R4_ENABLED = true;
         syncUnlock(root);
       });
     });
+    initToilet(root, st);
     syncUnlock(root, true);
+  }
+
+  // Box 4: toilet instructions. Opens inline; the "I have read" button turns the box green.
+  // Local only: the checklist API is never called for item 4.
+  function initToilet(root, st) {
+    var btn = root.querySelector('.hs-check[data-item="4"]');
+    var panel = root.querySelector('.hs-toilet');
+    if (!btn || !panel) return;
+    var opener = btn.querySelector('.hs-check-open') || btn;
+    var read = panel.querySelector('.hs-toilet-read');
+    apply(btn, !!st['4']);
+    opener.addEventListener('click', function () {
+      var open = panel.hidden;
+      panel.hidden = !open;
+      opener.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.classList.toggle('is-open', !!open);
+    });
+    if (read) {
+      read.addEventListener('click', function () {
+        st['4'] = true;
+        saveState(currentR, st);
+        apply(btn, true);
+        panel.hidden = true;
+        opener.setAttribute('aria-expanded', 'false');
+        btn.classList.remove('is-open');
+        syncUnlock(root);
+      });
+    }
   }
 
   var LANG_ALIASES = {
