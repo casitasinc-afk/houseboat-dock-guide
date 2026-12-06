@@ -197,6 +197,8 @@ main mark.hs-hit{box-shadow:0 0 0 2px #ffd54a}
 .hs-park-copy ol:first-child{margin-top:0}
 .hs-park-thumb{flex:0 0 auto;display:block;width:120px;line-height:0;text-decoration:none}
 .hs-park-thumb img{width:120px;height:auto;max-width:120px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.45);outline:2px solid rgba(255,255,255,.45)}
+.hs-park-photos{margin:10px 0 1em}
+.hs-park-photos img{width:100%;max-width:100%;height:auto;border-radius:10px;box-shadow:0 2px 16px rgba(0,0,0,.5);outline:2px solid rgba(255,255,255,.45)}
 .hs-lightbox{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
 .hs-lightbox[hidden]{display:none}
 .hs-lightbox img{max-width:100%;max-height:100%;width:auto;height:auto;border-radius:8px;box-shadow:0 4px 24px rgba(0,0,0,.5);cursor:default}
