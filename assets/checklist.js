@@ -540,11 +540,17 @@ var CHECKLIST_R4_ENABLED = true;
   }
 
   function showBookingField(form, r) {
+    // t96u: the reservation-code field is always visible so the guest can enter or see
+    // the HMxxx code (access codes are sent in exchange for it). A known full code is
+    // shown in the field; URL-param / stored r handling is unchanged.
     var wrap = form.querySelector('.hs-arrival-booking');
     if (!wrap) return;
-    wrap.hidden = !!r && !rBad;
+    wrap.hidden = false;
     var input = form.querySelector('[name="r4"], [name="booking"], #hs-booking');
-    if (input && !r) input.value = currentR4 || '';
+    if (!input) return;
+    if (r && !rBad) input.value = r;
+    else if (!r) input.value = currentR4 || '';
+    else if (!input.value) input.value = r; // unknown stored code: let the guest see and correct it
   }
 
   function fillForm(form, a) {
