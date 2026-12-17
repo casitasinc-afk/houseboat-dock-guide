@@ -198,11 +198,181 @@ var CHECKLIST_R4_ENABLED = true;
     } catch (e) { return {}; }
   }
   function saveArrival(r, a) {
-    storeSet(arrivalKey(r), JSON.stringify({
+    var o = {
       transport: a.transport || '',
       plate: a.plate || '',
       eta: a.eta || ''
-    }));
+    };
+    if (a.transport === 'car' && a.plates && a.plates.length > 1) o.plates = a.plates.slice(0, MAX_CARS);
+    if (a.guests) o.guests = a.guests;
+    storeSet(arrivalKey(r), JSON.stringify(o));
+  }
+
+  // ---- t97u: guests stepper, several cars ----
+  var MAX_CARS = 5;
+  var MIN_GUESTS = 1;
+  var MAX_GUESTS = 16;
+  var guestsTouched = false; // the guest used − / + (then a reservation default never overrides it)
+  var guestsDefault = 0; // reservation guest count from the API (0 = unknown)
+  var guestsFor = ''; // code the default was fetched for
+
+  function clampGuests(n) {
+    n = parseInt(n, 10);
+    if (isNaN(n)) return 0;
+    return Math.max(MIN_GUESTS, Math.min(MAX_GUESTS, n));
+  }
+
+  function guestsValue(form) {
+    var out = form.querySelector('.hs-guests-n');
+    return out ? (clampGuests(out.textContent) || MIN_GUESTS) : 0;
+  }
+
+  function setGuests(form, n) {
+    var out = form.querySelector('.hs-guests-n');
+    if (!out) return;
+    n = clampGuests(n) || MIN_GUESTS;
+    out.textContent = String(n);
+    var minus = form.querySelector('.hs-step-minus');
+    var plus = form.querySelector('.hs-step-plus');
+    if (minus) minus.disabled = n <= MIN_GUESTS;
+    if (plus) plus.disabled = n >= MAX_GUESTS;
+  }
+
+  function guestsUrl() {
+    var base = CHECKLIST_ENDPOINT || '';
+    return base ? base.replace(/\/+$/, '') + '/guests' : '';
+  }
+
+  var guestsCache = {};
+  function fetchGuests(kind, value) {
+    var url = guestsUrl();
+    if (!url || !value) return Promise.resolve(0);
+    var key = kind + ':' + value;
+    if (guestsCache[key]) return guestsCache[key];
+    var body = kind === 'r' ? { r: value } : { r4: value };
+    var pr = fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      credentials: 'omit',
+      cache: 'no-store'
+    }).then(function (res) {
+      if (!res.ok) return 0;
+      return res.json().then(function (j) { return (j && j.status === 'ok') ? (clampGuests(j.guests) || 0) : 0; });
+    }).catch(function () { return 0; });
+    guestsCache[key] = pr;
+    pr.then(function (n) { if (!n) delete guestsCache[key]; });
+    return pr;
+  }
+
+  // Default = the reservation's guest count (full code, or a last-4 that matches exactly one stay).
+  // A count the guest already confirmed (saved) or adjusted by hand is kept.
+  function refreshGuestsDefault(form, kind, value) {
+    if (!form.querySelector('.hs-guests-n')) return;
+    if (!kind || !value) return;
+    var key = kind + ':' + value;
+    fetchGuests(kind, value).then(function (n) {
+      if (!n) return;
+      guestsDefault = n;
+      guestsFor = key;
+      if (guestsTouched) return;
+      var saved = loadArrival(currentR);
+      if (saved && saved.guests) return;
+      setGuests(form, n);
+    });
+  }
+
+  function plateInputs(form) {
+    return Array.prototype.slice.call(form.querySelectorAll('.hs-plates input'));
+  }
+
+  function renumberCars(form) {
+    var rows = form.querySelectorAll('.hs-plates .hs-plate-row');
+    var box = form.querySelector('.hs-plates');
+    var tpl = box ? (box.getAttribute('data-car-n') || 'Car {n}') : 'Car {n}';
+    Array.prototype.forEach.call(rows, function (row, i) {
+      row.setAttribute('data-car', String(i + 1));
+      var lab = row.querySelector('label');
+      var inp = row.querySelector('input');
+      if (inp) {
+        inp.id = i === 0 ? 'hs-plate' : 'hs-plate-' + (i + 1);
+        if (lab) lab.setAttribute('for', inp.id);
+      }
+      var tag = row.querySelector('.hs-car-n');
+      if (i === 0) {
+        if (tag) tag.remove();
+      } else {
+        if (!tag && lab) {
+          tag = document.createElement('span');
+          tag.className = 'hs-car-n';
+          lab.insertBefore(tag, lab.firstChild);
+        }
+        if (tag) tag.textContent = tpl.replace('{n}', String(i + 1)) + ' · ';
+      }
+    });
+    var add = form.querySelector('.hs-add-car');
+    if (add) add.hidden = rows.length >= MAX_CARS;
+  }
+
+  function addCarRow(form, value) {
+    var box = form.querySelector('.hs-plates');
+    if (!box) return null;
+    var rows = box.querySelectorAll('.hs-plate-row');
+    if (rows.length >= MAX_CARS) return null;
+    var first = rows[0];
+    var row = first.cloneNode(true);
+    var hint = row.querySelector('.hs-plate-hint');
+    if (hint) hint.remove();
+    var inp = row.querySelector('input');
+    inp.value = value ? displayPlate(value) : '';
+    inp.removeAttribute('name');
+    var line = row.querySelector('.hs-plate-line');
+    var rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'hs-remove-car';
+    rm.setAttribute('aria-label', box.getAttribute('data-remove') || 'Remove this car');
+    rm.textContent = '×';
+    line.appendChild(rm);
+    box.appendChild(row);
+    bindPlateUpper(inp);
+    rm.addEventListener('click', function () {
+      row.remove();
+      renumberCars(form);
+      var add = form.querySelector('.hs-add-car');
+      if (add && !add.hidden) add.focus();
+    });
+    renumberCars(form);
+    return inp;
+  }
+
+  function setPlates(form, plates) {
+    var box = form.querySelector('.hs-plates');
+    if (!box) return;
+    Array.prototype.slice.call(box.querySelectorAll('.hs-plate-row')).slice(1).forEach(function (r) { r.remove(); });
+    plates = plates || [];
+    var first = form.querySelector('#hs-plate');
+    if (first) first.value = displayPlate(plates[0] || '');
+    for (var i = 1; i < Math.min(plates.length, MAX_CARS); i++) addCarRow(form, plates[i]);
+    renumberCars(form);
+  }
+
+  function bindPlateUpper(inp) {
+    if (!inp || inp.getAttribute('data-upper')) return;
+    inp.setAttribute('data-upper', '1');
+    inp.addEventListener('input', function () {
+      var s = this.selectionStart, e = this.selectionEnd, v = this.value.toUpperCase();
+      this.value = v;
+      try { this.setSelectionRange(s, e); } catch (err) {}
+    });
+  }
+
+  function readPlates(form) {
+    var out = [];
+    plateInputs(form).forEach(function (inp) {
+      var v = displayPlate(inp.value);
+      if (machinePlate(v) && out.indexOf(v) === -1) out.push(v);
+    });
+    return out;
   }
 
   function apply(btn, done) {
@@ -516,8 +686,13 @@ var CHECKLIST_R4_ENABLED = true;
   }
   function arrivalText(a) {
     var parts = ['transport=' + a.transport];
-    if (a.transport === 'car' && a.plate) parts.push('plate=' + machinePlate(a.plate));
+    if (a.transport === 'car' && a.plate) {
+      var plates = (a.plates && a.plates.length) ? a.plates : [a.plate];
+      parts.push('plate=' + plates.map(machinePlate).join(','));
+      if (plates.length > 1) parts.push('cars=' + plates.length);
+    }
     if (a.eta) parts.push('eta=' + normTime(a.eta));
+    if (a.guests) parts.push('guests=' + a.guests);
     return parts.join('; ').slice(0, 500);
   }
   function chipLabel(form, transport) {
@@ -526,8 +701,12 @@ var CHECKLIST_R4_ENABLED = true;
   }
   function summary(a, form) {
     var parts = [chipLabel(form, a.transport)];
-    if (a.transport === 'car' && a.plate) parts.push(displayPlate(a.plate));
+    if (a.transport === 'car' && a.plate) {
+      var plates = (a.plates && a.plates.length) ? a.plates : [a.plate];
+      parts.push(plates.map(displayPlate).join(', '));
+    }
     if (a.eta) parts.push(normTime(a.eta));
+    if (a.guests) parts.push('👥 ' + a.guests);
     return parts.join(' · ');
   }
 
@@ -537,6 +716,13 @@ var CHECKLIST_R4_ENABLED = true;
     });
     var plateWrap = form.querySelector('.hs-arrival-plate');
     if (plateWrap) plateWrap.hidden = transport !== 'car';
+    // t97u: Car chosen -> hide the other transport options, offer "Change transport".
+    var carMode = transport === 'car' && !form.classList.contains('hs-show-modes');
+    form.querySelectorAll('.hs-chip').forEach(function (c) {
+      c.hidden = carMode && c.getAttribute('data-transport') !== 'car';
+    });
+    var chg = form.querySelector('.hs-change-transport');
+    if (chg) chg.hidden = !carMode;
   }
 
   function showBookingField(form, r) {
@@ -556,10 +742,14 @@ var CHECKLIST_R4_ENABLED = true;
   function fillForm(form, a) {
     a = a || {};
     setTransport(form, a.transport || '');
-    var plate = form.querySelector('[name="plate"]');
     var eta = form.querySelector('[name="eta"]');
-    if (plate) plate.value = displayPlate(a.plate || '');
+    form.classList.remove('hs-show-modes');
+    setTransport(form, a.transport || '');
+    setPlates(form, (a.plates && a.plates.length) ? a.plates : (a.plate ? [a.plate] : []));
     if (eta) eta.value = normTime(a.eta || '');
+    if (a.guests) setGuests(form, a.guests);
+    else if (guestsDefault && !guestsTouched) setGuests(form, guestsDefault);
+    else setGuests(form, guestsValue(form) || MIN_GUESTS);
     var err = form.querySelector('.hs-arrival-err');
     if (err) { err.hidden = true; err.textContent = ''; }
     showBookingField(form, currentR);
@@ -567,18 +757,22 @@ var CHECKLIST_R4_ENABLED = true;
 
   function readForm(form) {
     var chip = form.querySelector('.hs-chip[aria-pressed="true"]');
-    var plate = form.querySelector('[name="plate"]');
     var eta = form.querySelector('[name="eta"]');
-    return {
+    var plates = readPlates(form);
+    var o = {
       transport: chip ? chip.getAttribute('data-transport') : '',
-      plate: plate ? displayPlate(plate.value) : '',
+      plate: plates[0] || '',
       eta: eta ? normTime(eta.value) : ''
     };
+    if (o.transport === 'car' && plates.length > 1) o.plates = plates;
+    var g = guestsValue(form);
+    if (g) o.guests = g;
+    return o;
   }
 
   function validate(a, form) {
     if (!a.transport || !a.eta) return form.getAttribute('data-msg-details') || '';
-    if (a.transport === 'car' && !machinePlate(a.plate)) return form.getAttribute('data-msg-plate') || '';
+    if (a.transport === 'car' && !readPlates(form).length) return form.getAttribute('data-msg-plate') || '';
     return '';
   }
 
@@ -665,6 +859,8 @@ var CHECKLIST_R4_ENABLED = true;
       var err = form.querySelector('.hs-arrival-err');
       if (err && err.getAttribute('data-code-warn')) { err.hidden = true; err.textContent = ''; err.removeAttribute('data-code-warn'); }
       evalCode(false);
+      if (p.kind === 'r') refreshGuestsDefault(form, 'r', p.v);
+      else if (p.kind === 'r4') refreshGuestsDefault(form, '4', p.v);
       return p.v;
     }
 
@@ -694,6 +890,7 @@ var CHECKLIST_R4_ENABLED = true;
 
     form.querySelectorAll('.hs-chip').forEach(function (chip) {
       chip.addEventListener('click', function () {
+        form.classList.remove('hs-show-modes');
         setTransport(form, chip.getAttribute('data-transport'));
         var err = form.querySelector('.hs-arrival-err');
         if (err) { err.hidden = true; err.textContent = ''; }
@@ -705,13 +902,38 @@ var CHECKLIST_R4_ENABLED = true;
     });
 
     var plateInput = form.querySelector('[name="plate"]');
-    if (plateInput) {
-      plateInput.addEventListener('input', function () {
-        var s = this.selectionStart, e = this.selectionEnd, v = this.value.toUpperCase();
-        this.value = v;
-        try { this.setSelectionRange(s, e); } catch (err) {}
+    bindPlateUpper(plateInput);
+
+    // t97u: change transport -> show all options again
+    var chgBtn = form.querySelector('.hs-change-transport');
+    if (chgBtn) {
+      chgBtn.addEventListener('click', function () {
+        form.classList.add('hs-show-modes');
+        setTransport(form, 'car');
+        var other = form.querySelector('.hs-chip[data-transport="plane"]');
+        if (other) { try { other.focus(); } catch (e) {} }
       });
     }
+    // t97u: + Add car (up to 5)
+    var addBtn = form.querySelector('.hs-add-car');
+    if (addBtn) {
+      addBtn.addEventListener('click', function () {
+        var inp = addCarRow(form, '');
+        if (inp) { try { inp.focus(); } catch (e) {} }
+      });
+    }
+    // t97u: guests − / +
+    var minus = form.querySelector('.hs-step-minus');
+    var plus = form.querySelector('.hs-step-plus');
+    if (minus) minus.addEventListener('click', function () { guestsTouched = true; setGuests(form, guestsValue(form) - 1); });
+    if (plus) plus.addEventListener('click', function () { guestsTouched = true; setGuests(form, guestsValue(form) + 1); });
+    (function () {
+      var savedG = loadArrival(currentR);
+      if (savedG && savedG.guests) { guestsTouched = true; setGuests(form, savedG.guests); }
+      else setGuests(form, MIN_GUESTS);
+      if (currentR && !rBad) refreshGuestsDefault(form, 'r', currentR);
+      else if (!currentR && isValidR4(currentR4)) refreshGuestsDefault(form, '4', currentR4);
+    })();
 
     var opener = btn.querySelector('.hs-check-open') || btn;
     opener.addEventListener('click', function () {

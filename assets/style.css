@@ -464,3 +464,31 @@ body.hs-embed .hs-check-sub{color:#8a5a00;font-size:10pt}
 body.hs-embed .hs-arrival-note{color:#1a2330;background:#fff8e1;border-color:#e0b400}
 body.hs-embed .hs-arrival-note-codes{background:#e8f4fb;border-color:#5aa7cf}
 body.hs-embed .hs-arrival-booking input[type=text]{width:11.5em;min-width:11.5em}
+
+/* t97u: guests stepper, several cars, "change transport", toilet "all guests" warning. */
+.hs-arrival-guests{margin-top:14px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3)}
+.hs-guests-label{display:block;font-weight:700;font-size:12.5pt;margin:0 0 8px;color:#fff;text-shadow:none}
+.hs-stepper{display:flex;align-items:center;justify-content:center;gap:14px}
+.hs-step{flex:0 0 auto;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:#1565c0;color:#fff;font-family:var(--font);font-size:26pt;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation;text-shadow:none;-webkit-appearance:none;appearance:none}
+.hs-step:disabled{opacity:.35;cursor:default}
+.hs-step:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hs-guests-n{min-width:64px;text-align:center;font-size:24pt;font-weight:800;color:#fff;text-shadow:none;font-variant-numeric:tabular-nums}
+.hs-chip[hidden]{display:none}
+.hs-change-transport{display:inline-block;margin:8px 0 0;padding:8px 14px;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.6);background:rgba(0,0,0,.3);color:#fff;font-family:var(--font);font-size:11.5pt;font-weight:700;cursor:pointer;text-decoration:underline;touch-action:manipulation}
+.hs-change-transport[hidden]{display:none}
+.hs-arrival-note-cars{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.55)}
+.hs-plate-row + .hs-plate-row{margin-top:10px}
+.hs-car-n{font-weight:700}
+.hs-plate-line{display:flex;align-items:center;gap:8px}
+.hs-plate-line input[type=text]{flex:1 1 auto;min-width:0}
+.hs-remove-car{flex:0 0 auto;width:48px;height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.55);background:rgba(183,28,28,.75);color:#fff;font-size:20pt;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+.hs-add-car{display:inline-block;margin:10px 0 0;padding:10px 16px;min-height:48px;border-radius:12px;border:2px dashed rgba(255,255,255,.7);background:rgba(0,0,0,.3);color:#fff;font-family:var(--font);font-size:12.5pt;font-weight:700;cursor:pointer;touch-action:manipulation;text-shadow:none}
+.hs-add-car[hidden]{display:none}
+.hs-add-car:focus-visible,.hs-change-transport:focus-visible,.hs-remove-car:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hs-toilet-all{background:#fff3cd;color:#5a3b00!important;border:2px solid #ffb300;border-radius:12px;padding:12px 14px;font-weight:800;font-size:14pt;line-height:1.35;text-shadow:none}
+body.hs-embed .hs-arrival-guests{background:#fff;border-color:#c5d0da;margin-top:8px;padding:6px 8px}
+body.hs-embed .hs-guests-label{color:#1a2330;font-size:10.5pt;margin:0 0 4px}
+body.hs-embed .hs-guests-n{color:#1a2330;font-size:18pt}
+body.hs-embed .hs-step{width:42px;height:42px;font-size:20pt}
+body.hs-embed .hs-change-transport,body.hs-embed .hs-add-car{color:#1a2330;background:#fff;border-color:#8aa0b3}
+body.hs-embed .hs-arrival-note-cars{background:#f4f7fa;border-color:#8aa0b3}
