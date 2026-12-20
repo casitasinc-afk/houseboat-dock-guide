@@ -506,3 +506,8 @@ body.hs-embed .hs-arrival-note-cars{background:#f4f7fa;border-color:#8aa0b3}
 body.hs-embed .hs-stay-card{background:#f0f7f4;border-color:#2e7d32;color:#1a2330}
 body.hs-embed .hs-stay-row + .hs-stay-row{border-top-color:#c5d9cd}
 body.hs-embed .hs-stay-code{background:#1b5e20;color:#fff}
+
+.hs-arrival-refresh{display:block;width:100%;min-height:48px;margin-top:10px;padding:10px 16px;border:2px solid rgba(255,255,255,.8);border-radius:14px;background:rgba(0,0,0,.35);color:#fff;font-family:var(--font);font-size:13pt;font-weight:700;cursor:pointer;text-shadow:none;touch-action:manipulation;-webkit-appearance:none;appearance:none}
+.hs-arrival-refresh:hover,.hs-arrival-refresh:focus-visible{background:rgba(0,0,0,.55)}
+.hs-arrival-refresh:focus-visible{outline:3px solid #fff;outline-offset:2px}
+body.hs-embed .hs-arrival-refresh{color:#1a2330;background:#fff;border-color:#8aa0b3;min-height:40px;font-size:12pt}

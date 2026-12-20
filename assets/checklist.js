@@ -994,6 +994,56 @@ var CHECKLIST_R4_ENABLED = true;
       if (open) { fillForm(form, loadArrival(currentR)); if (bookingInput && !currentR) evalCode(false); }
     });
 
+    // t102u: Refresh -> clear everything (code, stay card, transport, plates, ETA, guests, saved state).
+    var refreshBtn = form.querySelector('.hs-arrival-refresh');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', function () {
+        try {
+          var dead = [];
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k && (k === GUEST_KEY || k === R4_KEY || k.indexOf(ARRIVAL_PREFIX) === 0)) dead.push(k);
+          }
+          dead.forEach(function (k) { localStorage.removeItem(k); });
+        } catch (e) {}
+        currentR = ''; currentR4 = ''; rBad = false;
+        try { document.documentElement.removeAttribute('data-hs-r'); } catch (e) {}
+        try {
+          var u = new URL(location.href);
+          if (u.searchParams.has('r')) { u.searchParams.delete('r'); history.replaceState(null, '', u.toString()); }
+        } catch (e) {}
+        for (var ck in stayCache) delete stayCache[ck];
+        for (var vk in validateCache) delete validateCache[vk];
+        ++staySeq; ++codeSeq;
+        if (codeTimer) { clearTimeout(codeTimer); codeTimer = 0; }
+        guestsTouched = false; guestsDefault = 0; guestsFor = '';
+        warnedFor = null;
+        if (bookingInput) bookingInput.value = '';
+        showCode('', '');
+        renderStayCard(form, null);
+        form.classList.remove('hs-show-modes');
+        setTransport(form, '');
+        setPlates(form, []);
+        var eta = form.querySelector('[name="eta"]');
+        if (eta) eta.value = '';
+        setGuests(form, MIN_GUESTS);
+        var err = form.querySelector('.hs-arrival-err');
+        if (err) { err.hidden = true; err.textContent = ''; err.removeAttribute('data-code-warn'); }
+        try {
+          var dk = [];
+          for (var si = 0; si < localStorage.length; si++) { var sk = localStorage.key(si); if (sk && sk.indexOf(STATE_PREFIX) === 0) dk.push(sk); }
+          dk.forEach(function (sk) { var o = {}; try { o = JSON.parse(localStorage.getItem(sk)) || {}; } catch (e) {} delete o['1']; localStorage.setItem(sk, JSON.stringify(o)); });
+        } catch (e) {}
+        delete st['1'];
+        saveState('', st);
+        apply(btn, false);
+        if (label) label.textContent = label.getAttribute('data-default-label') || label.textContent;
+        setFormOpen(form, btn, true);
+        syncUnlock(root);
+        if (bookingInput) { try { bookingInput.focus(); } catch (e) {} }
+      });
+    }
+
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var a = readForm(form);
