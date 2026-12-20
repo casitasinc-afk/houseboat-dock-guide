@@ -243,12 +243,48 @@ var CHECKLIST_R4_ENABLED = true;
     return base ? base.replace(/\/+$/, '') + '/guests' : '';
   }
 
-  var guestsCache = {};
-  function fetchGuests(kind, value) {
+  var stayCache = {};
+  var staySeq = 0;
+  function formatStayDate(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if (!m) return String(iso || '');
+    return m[3] + '.' + m[2] + '.' + m[1];
+  }
+  function renderStayCard(form, info) {
+    var card = form.querySelector('.hs-stay-card');
+    if (!card) return;
+    if (!info || !info.houseboat) {
+      card.hidden = true;
+      return;
+    }
+    var boatEl = card.querySelector('.hs-stay-boat');
+    var codeRow = card.querySelector('.hs-stay-code-row');
+    var codeEl = card.querySelector('.hs-stay-code');
+    var lockEl = card.querySelector('.hs-stay-locked');
+    if (boatEl) boatEl.textContent = info.houseboat;
+    if (info.entry_code) {
+      if (codeEl) codeEl.textContent = info.entry_code;
+      if (codeRow) codeRow.hidden = false;
+      if (lockEl) lockEl.hidden = true;
+    } else if (info.code_locked) {
+      if (codeRow) codeRow.hidden = true;
+      if (lockEl) {
+        var tpl = lockEl.getAttribute('data-tpl') || '';
+        var d = formatStayDate(info.checkin_date);
+        lockEl.textContent = d ? tpl.replace('{date}', d) : tpl.replace(/\s*[（(]\{date\}[）)]/, '');
+        lockEl.hidden = !lockEl.textContent;
+      }
+    } else {
+      if (codeRow) codeRow.hidden = true;
+      if (lockEl) lockEl.hidden = true;
+    }
+    card.hidden = false;
+  }
+  function fetchStayInfo(kind, value) {
     var url = guestsUrl();
-    if (!url || !value) return Promise.resolve(0);
+    if (!url || !value) return Promise.resolve(null);
     var key = kind + ':' + value;
-    if (guestsCache[key]) return guestsCache[key];
+    if (stayCache[key]) return stayCache[key];
     var body = kind === 'r' ? { r: value } : { r4: value };
     var pr = fetch(url, {
       method: 'POST',
@@ -257,28 +293,43 @@ var CHECKLIST_R4_ENABLED = true;
       credentials: 'omit',
       cache: 'no-store'
     }).then(function (res) {
-      if (!res.ok) return 0;
-      return res.json().then(function (j) { return (j && j.status === 'ok') ? (clampGuests(j.guests) || 0) : 0; });
-    }).catch(function () { return 0; });
-    guestsCache[key] = pr;
-    pr.then(function (n) { if (!n) delete guestsCache[key]; });
+      if (!res.ok) return null;
+      return res.json().then(function (j) {
+        if (!j || j.status !== 'ok') return null;
+        return {
+          guests: clampGuests(j.guests) || 0,
+          houseboat: j.houseboat ? String(j.houseboat) : '',
+          entry_code: j.entry_code ? String(j.entry_code) : '',
+          code_locked: !!j.code_locked,
+          checkin_date: j.checkin_date ? String(j.checkin_date) : ''
+        };
+      });
+    }).catch(function () { return null; });
+    stayCache[key] = pr;
+    // Do not cache failures or locked responses (so refreshing at 12:00 immediately unlocks).
+    pr.then(function (info) { if (!info || info.code_locked) delete stayCache[key]; });
     return pr;
   }
 
-  // Default = the reservation's guest count (full code, or a last-4 that matches exactly one stay).
-  // A count the guest already confirmed (saved) or adjusted by hand is kept.
-  function refreshGuestsDefault(form, kind, value) {
-    if (!form.querySelector('.hs-guests-n')) return;
-    if (!kind || !value) return;
+  // Default = the reservation's guest count + houseboat name & door code (gated at 12:00 Prague time on arrival day).
+  function refreshGuestsDefault(form, kind, value, expectedVal) {
+    if (!kind || !value) { renderStayCard(form, null); return; }
     var key = kind + ':' + value;
-    fetchGuests(kind, value).then(function (n) {
-      if (!n) return;
-      guestsDefault = n;
+    var my = ++staySeq;
+    fetchStayInfo(kind, value).then(function (info) {
+      if (my !== staySeq) return;
+      if (expectedVal) {
+        var inp = form.querySelector('[name="r4"], [name="booking"], #hs-booking');
+        if (inp && parseCodeInput(inp.value).v !== expectedVal) return;
+      }
+      renderStayCard(form, info);
+      if (!info || !info.guests || !form.querySelector('.hs-guests-n')) return;
+      guestsDefault = info.guests;
       guestsFor = key;
       if (guestsTouched) return;
       var saved = loadArrival(currentR);
       if (saved && saved.guests) return;
-      setGuests(form, n);
+      setGuests(form, info.guests);
     });
   }
 
@@ -848,6 +899,8 @@ var CHECKLIST_R4_ENABLED = true;
         var now = parseCodeInput(bookingInput.value);
         if (now.v !== p.v) return;
         showCode(st === 'unavailable' ? '' : st, p.v);
+        if (st === 'ok') refreshGuestsDefault(form, p.kind === 'r' ? 'r' : '4', p.v, p.v);
+        else renderStayCard(form, null);
       });
     }
     function syncCodeField(raw) {
@@ -858,9 +911,8 @@ var CHECKLIST_R4_ENABLED = true;
       warnedFor = null;
       var err = form.querySelector('.hs-arrival-err');
       if (err && err.getAttribute('data-code-warn')) { err.hidden = true; err.textContent = ''; err.removeAttribute('data-code-warn'); }
+      if (!p.kind) { ++staySeq; renderStayCard(form, null); }
       evalCode(false);
-      if (p.kind === 'r') refreshGuestsDefault(form, 'r', p.v);
-      else if (p.kind === 'r4') refreshGuestsDefault(form, '4', p.v);
       return p.v;
     }
 

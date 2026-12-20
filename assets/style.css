@@ -492,3 +492,17 @@ body.hs-embed .hs-guests-n{color:#1a2330;font-size:18pt}
 body.hs-embed .hs-step{width:42px;height:42px;font-size:20pt}
 body.hs-embed .hs-change-transport,body.hs-embed .hs-add-car{color:#1a2330;background:#fff;border-color:#8aa0b3}
 body.hs-embed .hs-arrival-note-cars{background:#f4f7fa;border-color:#8aa0b3}
+
+/* t98u: houseboat name & door code card inside booking field */
+.hs-stay-card{margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.65);color:#fff;text-shadow:none}
+.hs-stay-card[hidden]{display:none}
+.hs-stay-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hs-stay-row + .hs-stay-row{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.28)}
+.hs-stay-k{font-size:12pt;font-weight:600;opacity:.95}
+.hs-stay-boat{font-size:15pt;font-weight:800;letter-spacing:.01em}
+.hs-stay-code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:18pt;font-weight:800;letter-spacing:.14em;padding:4px 12px;border-radius:8px;background:#fff;color:#0b3d2e;user-select:all;-webkit-user-select:all}
+.hs-stay-locked{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#fff3cd;color:#5a3b00!important;border:1px solid #ffb300;font-size:11.5pt;font-weight:700;line-height:1.35}
+.hs-stay-locked[hidden],.hs-stay-code-row[hidden]{display:none}
+body.hs-embed .hs-stay-card{background:#f0f7f4;border-color:#2e7d32;color:#1a2330}
+body.hs-embed .hs-stay-row + .hs-stay-row{border-top-color:#c5d9cd}
+body.hs-embed .hs-stay-code{background:#1b5e20;color:#fff}
