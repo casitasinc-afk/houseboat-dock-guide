@@ -1585,6 +1585,325 @@ var CHECKLIST_R4_ENABLED = true;
     return true;
   }
 
+  // ---- Entry gate: reservation code + houseboat rules agreement (free parking & free Wi-Fi) ----
+  var GATE_KEY = 'hs-gate-unlock';
+  var GATE_SYNC_KEY = 'hs-gate-rules-synced';
+
+  function gateNorm(v) {
+    return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+  function gateSameCode(a, b) {
+    a = gateNorm(a); b = gateNorm(b);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (a.length === 4 && b.length > 4 && b.slice(-4) === a) return true;
+    if (b.length === 4 && a.length > 4 && a.slice(-4) === b) return true;
+    return false;
+  }
+  function gateExempt() {
+    var p = '';
+    try { p = location.pathname || ''; } catch (e) {}
+    p = p.replace(/\/index\.html$/, '').replace(/\/+$/, '');
+    if (/\/(checklist-embed|welcome|welcome-steps|checkin)$/.test(p)) return true;
+    if (/\/(wifi-water-etc\/blackout-first-aid|urgentcontact|firemen-police-ambulance|houseboat-rules)$/.test(p)) return true;
+    if (document.body && (document.body.classList.contains('hs-embed') || document.body.classList.contains('page-blackout'))) return true;
+    return false;
+  }
+  function gateCurrentCode() {
+    var q = '';
+    try { q = queryR(location.search); } catch (e) {}
+    return gateNorm(q) || gateNorm(storeGet(GUEST_KEY)) || gateNorm(storeGet(R4_KEY));
+  }
+  function gateUnlocked() {
+    var u = null;
+    try { u = JSON.parse(storeGet(GATE_KEY) || 'null'); } catch (e) { u = null; }
+    if (!u || !u.rules || !u.code) return false;
+    return gateSameCode(u.code, gateCurrentCode());
+  }
+  function gateSetLocked(locked) {
+    var h = document.documentElement;
+    if (locked) h.classList.add('hs-gate-lock');
+    else h.classList.remove('hs-gate-lock');
+  }
+  function gateLang() {
+    var mount = document.getElementById('hs-checklist-mount');
+    if (mount && mount.getAttribute('data-active-lang')) return mount.getAttribute('data-active-lang');
+    var copy = document.querySelector('#hs-gate .hs-gate-copy');
+    return (copy && copy.getAttribute('data-gate-lang')) || document.documentElement.lang || 'en';
+  }
+
+  // Mark checklist item 3 (houseboat rules) done for this code and report it once to the checklist API.
+  function gateMarkRules(lang) {
+    var st = loadState(currentR);
+    var already = !!st['3'];
+    if (!already) {
+      st['3'] = true;
+      saveState(currentR, st);
+    }
+    var id = currentR || (isValidR4(currentR4) ? 'r4:' + currentR4 : '');
+    var synced = storeGet(GATE_SYNC_KEY) || '';
+    if (id && (!already || synced !== id)) {
+      notifyDone(currentR, 3, lang);
+      storeSet(GATE_SYNC_KEY, id);
+    }
+    var root = document.querySelector('.hs-checklist');
+    if (root) {
+      var tick = root.querySelector('.hs-tick[data-item="3"]');
+      var btn = root.querySelector('.hs-check[data-item="3"]');
+      if (tick) tick.checked = true;
+      apply(btn, true);
+      syncUnlock(root, true);
+    }
+  }
+
+  function gateFillBooking() {
+    var input = document.querySelector('#hs-booking');
+    if (!input) return;
+    if (currentR) input.value = currentR;
+    else if (isValidR4(currentR4)) input.value = currentR4;
+  }
+
+  function initGate() {
+    var gate = document.getElementById('hs-gate');
+    if (!gate || gateExempt()) {
+      if (gate && gate.parentNode) gate.parentNode.removeChild(gate);
+      gateSetLocked(false);
+      return;
+    }
+    if (gateUnlocked()) {
+      gateSetLocked(false);
+      gate.hidden = true;
+      // Keep item 3 in sync for guests who unlocked earlier (e.g. the report was queued offline).
+      return;
+    }
+    gate.hidden = false;
+    gateSetLocked(true);
+
+    var state = { accepted: false, checking: false, value: '', status: '', seq: 0, timer: 0 };
+
+    function els() {
+      return {
+        input: gate.querySelector('#hs-gate-code'),
+        ok: gate.querySelector('.hs-gate-ok'),
+        msg: gate.querySelector('.hs-gate-msg'),
+        checking: gate.querySelector('.hs-gate-checking'),
+        agree: gate.querySelector('#hs-gate-agree'),
+        go: gate.querySelector('.hs-gate-go')
+      };
+    }
+    function msgText(status) {
+      if (status === 'unknown' || status === 'ambiguous' || status === 'limited') {
+        var copy = gate.querySelector('.hs-gate-copy');
+        return (copy && copy.getAttribute('data-msg-code-' + status)) || gate.getAttribute('data-msg-code-' + status) || '';
+      }
+      return '';
+    }
+    function render() {
+      var e = els();
+      if (e.ok) e.ok.hidden = state.status !== 'ok';
+      var text = msgText(state.status);
+      if (e.msg) { e.msg.hidden = !text; e.msg.textContent = text; }
+      if (e.checking) e.checking.hidden = !state.checking;
+      if (e.go) e.go.disabled = !(state.accepted && e.agree && e.agree.checked && !state.checking);
+    }
+    function showStatus(status) {
+      state.status = status;
+      render();
+    }
+
+    function evaluate(final) {
+      var e = els();
+      if (!e.input) return;
+      if (state.timer) { clearTimeout(state.timer); state.timer = 0; }
+      var p = parseCodeInput(e.input.value);
+      var my = ++state.seq;
+      state.accepted = false;
+      state.checking = false;
+      state.value = p.v;
+      if (!p.v) { showStatus(''); return; }
+      if (!p.kind) {
+        var bad = p.v.length === 10 || (final && p.v.length > 4);
+        showStatus(bad ? 'unknown' : '');
+        return;
+      }
+      if (!final && p.kind === 'r4') {
+        showStatus('');
+        state.timer = setTimeout(function () { evaluate(true); }, 700);
+        return;
+      }
+      state.checking = true;
+      showStatus('');
+      checkCode(p.kind, p.v).then(function (st) {
+        var nowEl = els().input;
+        var now = parseCodeInput(nowEl ? nowEl.value : '');
+        if (now.v !== p.v) return;
+        if (my !== state.seq && p.kind !== 'r') return;
+        state.checking = false;
+        if (st === 'ok') {
+          state.accepted = true;
+          showStatus('ok');
+        } else if (st === 'unavailable') {
+          // API down / offline: a syntactically valid code is enough, so real guests are never locked out.
+          state.accepted = true;
+          showStatus('');
+        } else {
+          state.accepted = false;
+          showStatus(st); // unknown | ambiguous | limited
+        }
+      });
+    }
+
+    function syncField(raw) {
+      var e = els();
+      var p = parseCodeInput(raw);
+      if (e.input) e.input.value = p.v;
+      evaluate(false);
+    }
+
+    function bindCopy() {
+      var e = els();
+      if (!e.input) return;
+      e.input.addEventListener('input', function () { syncField(this.value); });
+      e.input.addEventListener('blur', function () { evaluate(true); });
+      e.input.addEventListener('paste', function (ev) {
+        ev.preventDefault();
+        var clip = '';
+        try { clip = (ev.clipboardData || window.clipboardData).getData('text') || ''; } catch (err) {}
+        syncField(pastedCode(clip));
+        evaluate(true);
+      });
+      e.input.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          evaluate(true);
+          var g = els().go;
+          if (g && !g.disabled) g.click();
+        }
+      });
+      if (e.agree) e.agree.addEventListener('change', render);
+      if (e.go) e.go.addEventListener('click', unlock);
+      // Pre-fill: ?r= in the URL, else a code already saved on this device.
+      var pre = '';
+      var q = '';
+      try { q = queryR(location.search); } catch (err) {}
+      if (q) pre = parseCodeInput(q).v;
+      if (!pre && currentR) pre = currentR;
+      if (!pre && isValidR4(currentR4)) pre = currentR4;
+      if (!pre) {
+        var u = null;
+        try { u = JSON.parse(storeGet(GATE_KEY) || 'null'); } catch (err) {}
+        if (u && u.code) pre = parseCodeInput(u.code).v;
+      }
+      if (pre) {
+        e.input.value = pre;
+        evaluate(true);
+      } else {
+        render();
+      }
+    }
+
+    function unlock() {
+      var e = els();
+      if (!e.go || e.go.disabled || !state.accepted || !e.agree || !e.agree.checked) return;
+      var p = parseCodeInput(e.input ? e.input.value : '');
+      if (!p.kind) return;
+      if (p.kind === 'r') {
+        if (currentR && currentR !== p.v) {
+          // Guest typed a different full code than the one stored: use the new one.
+          currentR = '';
+        }
+        adoptGuestId(p.v);
+        clearR4();
+        rBad = false;
+      } else {
+        if (currentR && !gateSameCode(currentR, p.v)) {
+          currentR = '';
+          try { localStorage.removeItem(GUEST_KEY); } catch (err) {}
+          try { document.documentElement.removeAttribute('data-hs-r'); } catch (err) {}
+        }
+        if (!(currentR && gateSameCode(currentR, p.v))) adoptR4(p.v);
+      }
+      var lang = gateLang();
+      storeSet(GATE_KEY, JSON.stringify({
+        code: p.kind === 'r' ? p.v : (currentR || p.v),
+        kind: p.kind,
+        rules: true,
+        status: state.status === 'ok' ? 'ok' : 'unverified',
+        ts: new Date().toISOString()
+      }));
+      gateMarkRules(lang);
+      gateFillBooking();
+      var r = currentR;
+      if (r) {
+        try { document.documentElement.setAttribute('data-hs-r', r); } catch (err) {}
+        keepROnLinks(r);
+      }
+      gateSetLocked(false);
+      gate.hidden = true;
+      try { window.scrollTo(0, 0); } catch (err) {}
+    }
+
+    // Root chooser: its own language dropdown at the top of the gate, synced with the page dropdown.
+    function applyRootLang(lang) {
+      var tpl = gate.querySelector('template[data-hs-gate-lang="' + lang + '"]') || gate.querySelector('template[data-hs-gate-lang="en"]');
+      var mount = document.getElementById('hs-gate-copy-mount');
+      if (!tpl || !mount) return;
+      var prev = els();
+      var keepVal = prev.input ? prev.input.value : '';
+      var keepAgree = prev.agree ? prev.agree.checked : false;
+      var keepOpen = !!(mount.querySelector('.hs-gate-rules') && mount.querySelector('.hs-gate-rules').open);
+      mount.innerHTML = '';
+      mount.appendChild(tpl.content.cloneNode(true));
+      var copy = mount.querySelector('.hs-gate-copy');
+      var code = copy && copy.getAttribute('data-gate-lang');
+      var msgs = gate.querySelector('template[data-hs-gate-lang="' + code + '"]');
+      // Localized validation messages follow the chosen language (stored on each template copy).
+      if (copy) {
+        gate.setAttribute('dir', copy.getAttribute('dir') || 'ltr');
+      }
+      var e = els();
+      if (e.input && keepVal) e.input.value = keepVal;
+      if (e.agree) e.agree.checked = keepAgree;
+      var det = mount.querySelector('.hs-gate-rules');
+      if (det && keepOpen) det.open = true;
+      bindCopy();
+      if (e.input && e.input.value) evaluate(true);
+      var lab = gate.querySelector('.hs-gate-lang-label');
+      var rootSel = document.getElementById('hs-need-lang');
+      if (lab && rootSel && rootSel.options[rootSel.selectedIndex]) {
+        lab.textContent = rootSel.options[rootSel.selectedIndex].getAttribute('data-lang-label') || lab.textContent;
+      }
+      var gsel = document.getElementById('hs-gate-lang');
+      if (gsel && code && gsel.value !== code) gsel.value = code;
+    }
+
+    var rootSel = document.getElementById('hs-need-lang');
+    var gateSel = null;
+    if (gateSel && rootSel) {
+      var active = gateLang();
+      if (active && active !== 'en') applyRootLang(active);
+      else bindCopy();
+      gateSel.value = rootSel.value || active || 'en';
+      gateSel.addEventListener('change', function () {
+        rootSel.value = gateSel.value;
+        try { rootSel.dispatchEvent(new Event('change')); } catch (err) {
+          var ev = document.createEvent('HTMLEvents'); ev.initEvent('change', true, false); rootSel.dispatchEvent(ev);
+        }
+        applyRootLang(gateSel.value);
+      });
+      rootSel.addEventListener('change', function () {
+        if (gateSel.value !== rootSel.value) gateSel.value = rootSel.value;
+        applyRootLang(rootSel.value);
+      });
+    } else {
+      bindCopy();
+    }
+    try {
+      var first = els().input;
+      if (first && !first.value) first.focus({ preventScroll: true });
+    } catch (err) {}
+  }
+
   function init() {
     var r = guestId();
     if (r) {
@@ -1596,6 +1915,7 @@ var CHECKLIST_R4_ENABLED = true;
     bindParkingThumbs();
     flushQueue();
     if (!initWelcome()) initChecklist(currentR);
+    initGate();
   }
 
   if (document.readyState === 'loading') {

@@ -511,3 +511,41 @@ body.hs-embed .hs-stay-code{background:#1b5e20;color:#fff}
 .hs-arrival-refresh:hover,.hs-arrival-refresh:focus-visible{background:rgba(0,0,0,.55)}
 .hs-arrival-refresh:focus-visible{outline:3px solid #fff;outline-offset:2px}
 body.hs-embed .hs-arrival-refresh{color:#1a2330;background:#fff;border-color:#8aa0b3;min-height:40px;font-size:12pt}
+
+/* Entry gate: reservation code + houseboat rules agreement (free parking & free Wi-Fi). */
+#hs-gate{display:none}
+html.hs-gate-lock{overflow:hidden}
+html.hs-gate-lock body{overflow:hidden}
+html.hs-gate-lock body>*{visibility:hidden}
+html.hs-gate-lock #hs-gate{visibility:visible;display:flex;flex-direction:column;align-items:center;position:fixed;inset:0;z-index:1000;overflow:auto;-webkit-overflow-scrolling:touch;padding:64px 12px 24px;background:rgba(8,24,36,.9)}
+html.hs-gate-lock #hs-gate *{visibility:visible}
+html.hs-gate-lock #hs-gate [hidden]{display:none!important}
+html.hs-gate-lock body.chooser-page .chooser .hs-need-lang,
+html.hs-gate-lock body.chooser-page .chooser .hs-need-lang *{visibility:visible}
+html.hs-gate-lock body.chooser-page .chooser .hs-need-lang{position:fixed;top:10px;left:0;right:0;z-index:1002;margin:0;justify-content:center}
+html.hs-gate-lock .hero .bar .lang,
+html.hs-gate-lock .hero .bar .lang *{visibility:visible}
+html.hs-gate-lock .hero .bar .lang{position:fixed;top:10px;inset-inline-end:12px;z-index:1002}
+.hs-gate-lang{display:none}
+.hs-gate-card{width:100%;max-width:520px;box-sizing:border-box;margin:8px auto 0;padding:18px 16px 14px;border-radius:18px;background:rgba(6,26,40,.94);border:1px solid rgba(255,255,255,.22);box-shadow:0 6px 24px rgba(0,0,0,.5);color:#fff;text-shadow:none}
+.hs-gate-title{margin:0 0 8px;font-family:var(--font);font-size:19pt;font-weight:700;line-height:1.2;color:#fff;text-align:center;text-shadow:none;letter-spacing:0}
+.hs-gate-promise{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:rgba(46,125,50,.35);border:1px solid rgba(129,199,132,.6);font-size:12.5pt;font-weight:700;line-height:1.4;text-align:center}
+.hs-gate-field label{display:block;font-weight:700;font-size:12pt;margin:0 0 6px}
+.hs-gate-field input[type=text]{flex:1 1 160px;min-width:0;width:100%;min-height:50px;font:inherit;font-size:15pt;font-weight:700;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:8px 12px;text-transform:uppercase;letter-spacing:.06em;outline:none;color-scheme:dark;-webkit-appearance:none;appearance:none}
+.hs-gate-field input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(73,170,212,.45)}
+.hs-gate .hs-booking-where{color:#9ad4f0}
+.hs-gate-checking{margin:8px 0 0;font-size:11pt;color:#d6e6f2}
+.hs-gate-rules{margin:14px 0 10px;border:1px solid rgba(255,255,255,.25);border-radius:12px;background:rgba(255,255,255,.06)}
+.hs-gate-rules summary{cursor:pointer;padding:10px 12px;font-weight:700;font-size:12.5pt;list-style-position:inside}
+.hs-gate-rules-body{padding:4px 12px 10px;max-height:42vh;overflow:auto;font-size:11.5pt;line-height:1.45}
+.hs-gate-rules-body p,.hs-gate-rules-body h2,.hs-gate-rules-body h3{margin:.45em 0}
+.hs-gate-rules-body a{color:#9ad4f0}
+.hs-gate-rules-link{margin-top:.6em}
+.hs-gate-agree{display:flex;align-items:flex-start;gap:12px;margin:10px 0 12px;padding:12px;border-radius:12px;background:#b3261e;border:2px solid rgba(255,255,255,.55);font-size:13pt;font-weight:700;line-height:1.35;cursor:pointer}
+.hs-gate-agree:has(input:checked){background:#2e7d32}
+.hs-gate-agree input{flex:0 0 auto;width:28px;height:28px;margin:0;accent-color:#2e7d32;cursor:pointer}
+.hs-gate-go{display:block;width:100%;min-height:56px;padding:12px 16px;border:0;border-radius:14px;background:#1e6c93;color:#fff;font-family:var(--font);font-size:15pt;font-weight:700;line-height:1.2;cursor:pointer;text-shadow:none;box-shadow:0 2px 10px rgba(0,0,0,.45);touch-action:manipulation}
+.hs-gate-go:disabled{background:#4a5a66;color:#cfd8de;cursor:not-allowed;box-shadow:none}
+.hs-gate-go:not(:disabled):hover,.hs-gate-go:focus-visible{background:#2a7eaa}
+.hs-gate-blackout{margin:12px 0 0;text-align:center;font-size:11pt}
+.hs-gate-blackout a{color:#ffe082}
