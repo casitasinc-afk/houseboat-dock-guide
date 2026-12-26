@@ -43,7 +43,7 @@
    messages are a secondary link and are not opened automatically.
    The rest of the page under the three boxes stays hidden until all three
    are ticked (state is already stored in localStorage). */
-var CHECKLIST_ENDPOINT = 'https://checklist-api-production-e4b118f5.up.railway.app';
+var CHECKLIST_ENDPOINT = 'https://pamzwqmjeizcieciaijf.supabase.co/functions/v1/checklist-api';
 var CHECKLIST_R4_ENABLED = true;
 
 (function () {
