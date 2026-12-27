@@ -60,7 +60,10 @@ var q=new URLSearchParams(location.search),$=function(i){return document.getElem
 var nav=(navigator.language||"en").toLowerCase(),mp={"zh-tw":"zh-TW","zh-hk":"zh-TW","zh":"zh-CN","nb":"no","nn":"no"};
 var L=q.get("l")||mp[nav]||mp[nav.split("-")[0]]||nav.split("-")[0];if(!S[L])L="en";
 var okCode=function(c){return /^HM[A-Z0-9]{6,12}$/.test(c)};
-var code=(q.get("b")||"").toUpperCase().replace(/[^A-Z0-9]/g,""),who=okCode(code)?{booking_code:code}:null,step=0,busy=false;
+var code=(q.get("b")||q.get("r")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+// Already unlocked the guide with the full reservation code? Reuse it instead of asking again.
+if(!okCode(code)){try{var sr=(localStorage.getItem("hs-guest-r")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");if(okCode(sr))code=sr}catch(e){}}
+var who=okCode(code)?{booking_code:code}:null,step=0,busy=false;
 function key(){return "hd_ck_"+(who.booking_code||(who.guest_name+"|"+who.listing)).toLowerCase()}
 function done(){try{return JSON.parse(localStorage.getItem(key())||"[]")}catch(e){return []}}
 function link(p){return L==="en"?GS+p:"../"+L+"/"+p+"/"}

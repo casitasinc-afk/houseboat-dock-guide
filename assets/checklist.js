@@ -65,6 +65,7 @@ var CHECKLIST_R4_ENABLED = true;
   var currentR = '';
   var currentR4 = '';
   var rBad = false; // the stored / ?r= full code is not a current houseboat stay (API said unknown)
+  var r4Bad = false; // the stored last-4 code was rejected (unknown / ambiguous) by the API
 
   function queryR(search) {
     try {
@@ -776,14 +777,28 @@ var CHECKLIST_R4_ENABLED = true;
     if (chg) chg.hidden = !carMode;
   }
 
+  // A valid code is already known (opening gate, ?r=, or typed earlier) and was not rejected by the API.
+  function knownCodeStored() {
+    if (currentR && !rBad) return true;
+    if (!currentR && isValidR4(currentR4) && !r4Bad) return true;
+    return false;
+  }
+
   function showBookingField(form, r) {
-    // t96u: the reservation-code field is always visible so the guest can enter or see
-    // the HMxxx code (access codes are sent in exchange for it). A known full code is
-    // shown in the field; URL-param / stored r handling is unchanged.
+    // Once a valid reservation code is stored (gate, ?r=, earlier entry) the booking-code section is hidden,
+    // so the guest is never asked for the code a second time. The stored code stays in the (hidden) input
+    // and is still attached to the checklist POSTs via currentR / currentR4.
+    // The field is shown only when no code is stored yet, or when the stored / ?r= code was rejected
+    // (unknown / ambiguous) by /validate.
     var wrap = form.querySelector('.hs-arrival-booking');
     if (!wrap) return;
-    wrap.hidden = false;
     var input = form.querySelector('[name="r4"], [name="booking"], #hs-booking');
+    if (knownCodeStored()) {
+      wrap.hidden = true;
+      if (input) input.value = (currentR && !rBad) ? currentR : (currentR4 || '');
+      return;
+    }
+    wrap.hidden = false;
     if (!input) return;
     if (r && !rBad) input.value = r;
     else if (!r) input.value = currentR4 || '';
@@ -906,6 +921,7 @@ var CHECKLIST_R4_ENABLED = true;
     function syncCodeField(raw) {
       var p = parseCodeInput(raw);
       bookingInput.value = p.v;
+      r4Bad = false;
       if (p.kind === 'r4') adoptR4(p.v);
       else clearR4();
       warnedFor = null;
@@ -936,7 +952,14 @@ var CHECKLIST_R4_ENABLED = true;
           showCode('unknown', currentR);
         });
       } else if (isValidR4(currentR4)) {
-        evalCode(false);
+        var stored4 = currentR4;
+        checkCode('r4', stored4).then(function (st) {
+          if (currentR || currentR4 !== stored4) return;
+          if (st !== 'unknown' && st !== 'ambiguous') return;
+          r4Bad = true;
+          showBookingField(form, currentR);
+          showCode(st, stored4);
+        });
       }
     }
 
@@ -1006,7 +1029,7 @@ var CHECKLIST_R4_ENABLED = true;
           }
           dead.forEach(function (k) { localStorage.removeItem(k); });
         } catch (e) {}
-        currentR = ''; currentR4 = ''; rBad = false;
+        currentR = ''; currentR4 = ''; rBad = false; r4Bad = false;
         try { document.documentElement.removeAttribute('data-hs-r'); } catch (e) {}
         try {
           var u = new URL(location.href);
@@ -1039,6 +1062,7 @@ var CHECKLIST_R4_ENABLED = true;
         apply(btn, false);
         if (label) label.textContent = label.getAttribute('data-default-label') || label.textContent;
         setFormOpen(form, btn, true);
+        showBookingField(form, currentR); // no code stored any more: offer the code field again
         syncUnlock(root);
         if (bookingInput) { try { bookingInput.focus(); } catch (e) {} }
       });
@@ -1086,6 +1110,8 @@ var CHECKLIST_R4_ENABLED = true;
           } else {
             clearR4();
           }
+        } else if (!shown) {
+          // Code section hidden: the stored code (full r or last 4) is kept and sent as is.
         } else if (!currentR) {
           if (isValidR4(typed.v)) adoptR4(typed.v);
           else clearR4();
@@ -1465,7 +1491,9 @@ var CHECKLIST_R4_ENABLED = true;
 
     function setBookingVisible() {
       if (!bookingWrap) return;
-      bookingWrap.hidden = !!currentR;
+      // Hide the last-4 field when any valid code (full r or last 4) is already stored, e.g. from the opening gate.
+      var known = (!!currentR && !rBad) || (!currentR && isValidR4(currentR4) && !r4Bad);
+      bookingWrap.hidden = known;
       if (bookingInput && !currentR) bookingInput.value = currentR4 || '';
     }
 
