@@ -324,6 +324,7 @@ var CHECKLIST_R4_ENABLED = true;
         if (inp && parseCodeInput(inp.value).v !== expectedVal) return;
       }
       renderStayCard(form, info);
+      if (!expectedVal) { try { renderBoatCard(info); } catch (e) {} }
       if (!info || !info.guests || !form.querySelector('.hs-guests-n')) return;
       guestsDefault = info.guests;
       guestsFor = key;
@@ -1044,6 +1045,7 @@ var CHECKLIST_R4_ENABLED = true;
         if (bookingInput) bookingInput.value = '';
         showCode('', '');
         renderStayCard(form, null);
+        refreshBoatCard();
         form.classList.remove('hs-show-modes');
         setTransport(form, '');
         setPlates(form, []);
@@ -1869,6 +1871,7 @@ var CHECKLIST_R4_ENABLED = true;
       gateSetLocked(false);
       gate.hidden = true;
       try { window.scrollTo(0, 0); } catch (err) {}
+      refreshBoatCard();
     }
 
     // Root chooser: its own language dropdown at the top of the gate, synced with the page dropdown.
@@ -1932,6 +1935,138 @@ var CHECKLIST_R4_ENABLED = true;
     } catch (err) {}
   }
 
+  // ---- AAC-75: arrival-day card at the top of every guide page: houseboat name + door / lockbox code ----
+  // Uses the same stored booking code and the same /guests fetch + stayCache as the arrival form's stay card,
+  // so it adds no extra API calls when the form is on the page too. Shows nothing when no code is stored,
+  // the API does not know the stay (e.g. houses), or the request fails. Never blocks the page.
+  var BOAT_CARD_ID = 'hs-boat-card';
+  var BOAT_CARD_FALLBACK = {
+    boat: 'Your houseboat: {name}',
+    code: 'Door / lockbox code: {code}',
+    diff: "Please note: the gate code and the door / lockbox code are different, so please don't mix them up.",
+    locked: '🔒 Your door code will appear here at 12:00 (Prague time) on your arrival day.'
+  };
+  var boatCardInfo = null;
+  var boatCardSeq = 0;
+
+  function boatCardSkipPage() {
+    var p = '';
+    try { p = location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, ''); } catch (e) { return true; }
+    // Not guide pages: the archived welcome animation, the check-in rules flow.
+    return /\/(welcome|welcome-steps|checkin)$/.test(p);
+  }
+
+  function boatCardStrings() {
+    var box = document.getElementById('hs-boat-card-i18n');
+    var el = null;
+    if (box) {
+      var lang = '';
+      try { lang = gateLang(); } catch (e) { lang = ''; }
+      el = (lang && box.querySelector('[data-hs-boat-lang="' + lang.replace(/"/g, '') + '"]')) ||
+        (box.hasAttribute('data-msg-boat-card-boat') ? box : null) ||
+        box.querySelector('[data-hs-boat-lang="en"]');
+    }
+    var out = {};
+    for (var k in BOAT_CARD_FALLBACK) {
+      out[k] = (el && el.getAttribute('data-msg-boat-card-' + k)) || BOAT_CARD_FALLBACK[k];
+    }
+    return out;
+  }
+
+  // Fill el with a template, putting the placeholder value in a <strong> (text only, never HTML).
+  function boatCardFill(el, tpl, ph, value, strongClass) {
+    el.textContent = '';
+    var i = ph ? tpl.indexOf(ph) : -1;
+    if (i === -1 || !value) {
+      el.textContent = value ? tpl : tpl.replace(ph, '').replace(/\s*[:：]\s*$/, '');
+      return;
+    }
+    el.appendChild(document.createTextNode(tpl.slice(0, i)));
+    var b = document.createElement('strong');
+    if (strongClass) b.className = strongClass;
+    if (strongClass === 'hs-boat-card-code') b.setAttribute('dir', 'ltr');
+    b.textContent = value;
+    el.appendChild(b);
+    el.appendChild(document.createTextNode(tpl.slice(i + ph.length)));
+  }
+
+  function boatCardHost() {
+    var main = document.querySelector('.wrap > main') || document.querySelector('main');
+    if (main) return { parent: main, before: main.firstChild };
+    var embed = document.getElementById('hs-checklist-mount');
+    if (embed && embed.parentNode) return { parent: embed.parentNode, before: embed };
+    return { parent: document.body, before: document.body.firstChild };
+  }
+
+  function renderBoatCard(info) {
+    boatCardInfo = info || null;
+    var card = document.getElementById(BOAT_CARD_ID);
+    var unlocked = !!(info && info.entry_code);
+    var locked = !!(info && !info.entry_code && info.code_locked);
+    if (!unlocked && !locked) {
+      if (card) { card.hidden = true; card.textContent = ''; }
+      return;
+    }
+    if (!card) {
+      card = document.createElement('section');
+      card.id = BOAT_CARD_ID;
+      card.setAttribute('role', 'status');
+      card.setAttribute('aria-live', 'polite');
+      var host = boatCardHost();
+      host.parent.insertBefore(card, host.before);
+    }
+    var t = boatCardStrings();
+    card.textContent = '';
+    card.className = 'hs-boat-card' + (locked ? ' hs-boat-card-locked' : '');
+    if (unlocked) {
+      if (info.houseboat) {
+        var bn = document.createElement('p');
+        bn.className = 'hs-boat-card-boat';
+        boatCardFill(bn, t.boat, '{name}', info.houseboat, 'hs-boat-card-name');
+        card.appendChild(bn);
+      }
+      var cp = document.createElement('p');
+      cp.className = 'hs-boat-card-codewrap';
+      boatCardFill(cp, t.code, '{code}', info.entry_code, 'hs-boat-card-code');
+      card.appendChild(cp);
+      var dp = document.createElement('p');
+      dp.className = 'hs-boat-card-diff';
+      dp.textContent = t.diff;
+      card.appendChild(dp);
+    } else {
+      if (info.houseboat) {
+        var lb = document.createElement('p');
+        lb.className = 'hs-boat-card-boat';
+        boatCardFill(lb, t.boat, '{name}', info.houseboat, 'hs-boat-card-name');
+        card.appendChild(lb);
+      }
+      var lp = document.createElement('p');
+      lp.className = 'hs-boat-card-lock';
+      lp.textContent = t.locked;
+      card.appendChild(lp);
+    }
+    card.hidden = false;
+  }
+
+  function refreshBoatCard() {
+    try {
+      if (boatCardSkipPage() || typeof fetch !== 'function') return;
+      var kind = '', value = '';
+      if (currentR && !rBad) { kind = 'r'; value = currentR; }
+      else if (!currentR && isValidR4(currentR4) && !r4Bad) { kind = '4'; value = currentR4; }
+      if (!kind) { ++boatCardSeq; renderBoatCard(null); return; }
+      var my = ++boatCardSeq;
+      fetchStayInfo(kind, value).then(function (info) {
+        if (my !== boatCardSeq) return;
+        // The stored code changed meanwhile (e.g. cleared with Refresh): re-check.
+        var nowKind = (currentR && !rBad) ? 'r' : ((!currentR && isValidR4(currentR4) && !r4Bad) ? '4' : '');
+        var nowVal = nowKind === 'r' ? currentR : (nowKind === '4' ? currentR4 : '');
+        if (nowKind !== kind || nowVal !== value) { refreshBoatCard(); return; }
+        renderBoatCard(info);
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   function init() {
     var r = guestId();
     if (r) {
@@ -1944,6 +2079,14 @@ var CHECKLIST_R4_ENABLED = true;
     flushQueue();
     if (!initWelcome()) initChecklist(currentR);
     initGate();
+    refreshBoatCard();
+    // Root chooser / embed: re-label the card when the language is switched in place.
+    try {
+      ['hs-need-lang', 'hs-gate-lang'].forEach(function (id) {
+        var sel = document.getElementById(id);
+        if (sel) sel.addEventListener('change', function () { setTimeout(function () { try { if (boatCardInfo) renderBoatCard(boatCardInfo); } catch (e) {} }, 0); });
+      });
+    } catch (e) {}
   }
 
   if (document.readyState === 'loading') {

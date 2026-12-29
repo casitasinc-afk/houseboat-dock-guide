@@ -549,3 +549,33 @@ html.hs-gate-lock .hero .bar .lang{position:fixed;top:10px;inset-inline-end:12px
 .hs-gate-go:not(:disabled):hover,.hs-gate-go:focus-visible{background:#2a7eaa}
 .hs-gate-blackout{margin:12px 0 0;text-align:center;font-size:11pt}
 .hs-gate-blackout a{color:#ffe082}
+
+/* AAC-75: arrival-day houseboat + door / lockbox code card at the top of every guide page */
+.hs-boat-card{margin:0 0 16px;padding:16px 18px 14px;border-radius:16px;background:#fffdf5;color:#1b2a1f;border:3px solid #f2b705;box-shadow:0 6px 20px rgba(0,0,0,.35);text-align:center;text-shadow:none;font-family:var(--font)}
+.hs-boat-card[hidden]{display:none}
+.hs-boat-card p{margin:0;text-shadow:none}
+.hs-boat-card-boat{font-size:17pt;font-weight:700;line-height:1.3;color:#1b2a1f}
+.hs-boat-card-name{font-weight:900;color:#0b5d3b}
+.hs-boat-card-codewrap{margin-top:8px!important;font-size:16pt;font-weight:700;line-height:1.35;color:#1b2a1f}
+.hs-boat-card-code{display:inline-block;margin-top:4px;padding:4px 16px;border-radius:10px;background:#0b5d3b;color:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:30pt;font-weight:900;letter-spacing:.16em;line-height:1.2;user-select:all;-webkit-user-select:all}
+.hs-boat-card-diff{margin-top:10px!important;padding:8px 10px;border-radius:10px;background:#fff3cd;border:1px solid #f2b705;color:#5a3b00;font-size:11.5pt;font-weight:700;line-height:1.35}
+.hs-boat-card-locked{padding:10px 14px;border-width:2px;background:#fff8e1;border-color:#ffb300}
+.hs-boat-card-locked .hs-boat-card-boat{font-size:13pt}
+.hs-boat-card-lock{margin-top:4px!important;font-size:11.5pt;font-weight:700;line-height:1.35;color:#5a3b00}
+@media(max-width:860px){.hs-boat-card{margin:0 0 12px;padding:14px 12px 12px}.hs-boat-card-code{font-size:28pt}}
+
+/* AAC-75: checklist box 4 (toilet instructions) is red until the guest taps "I have read the toilet instructions"; then green wins. */
+.hs-check[data-item="4"]:not(.is-done):not([aria-pressed="true"]){background:#c62828;color:#fff;border:3px solid #ff8a80}
+.hs-check[data-item="4"]:not(.is-done):not([aria-pressed="true"]):hover,
+.hs-check[data-item="4"]:not(.is-done):not([aria-pressed="true"]):focus-visible{background:#b71c1c;color:#fff}
+.hs-check[data-item="4"].is-done,.hs-check[data-item="4"][aria-pressed="true"],
+.hs-check[data-item="4"].is-done:hover,.hs-check[data-item="4"].is-done:focus-visible,
+.hs-check[data-item="4"][aria-pressed="true"]:hover,.hs-check[data-item="4"][aria-pressed="true"]:focus-visible{background:#2e7d32;color:#fff;border-color:#a5d6a7}
+.hs-check[data-item="4"].is-done:hover,.hs-check[data-item="4"][aria-pressed="true"]:hover{background:#1b5e20}
+
+/* AAC-75: agreement boxes 3 (house rules) and 4 (toilet instructions): big sad face until agreed, slightly smiling face once agreed (green). */
+.hs-check[data-item="3"]::after,.hs-check[data-item="4"] > .hs-check-open::after{content:"😟";flex:0 0 auto;margin-inline-start:auto;font-size:30pt;line-height:1;text-shadow:none}
+.hs-check[data-item="3"].is-done::after,.hs-check[data-item="3"][aria-pressed="true"]::after,
+.hs-check[data-item="4"].is-done > .hs-check-open::after,.hs-check[data-item="4"][aria-pressed="true"] > .hs-check-open::after{content:"🙂"}
+.hs-check[data-item="4"] .hs-check-mark{display:none}
+@media(max-width:860px){.hs-check[data-item="3"]::after,.hs-check[data-item="4"] > .hs-check-open::after{font-size:28pt}}
